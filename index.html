@@ -1,0 +1,2293 @@
+<!doctype html>
+<html lang="de" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WetterKonsens — Multi-Modell Wetter-Dashboard</title>
+    <meta
+      name="description"
+      content="Persönliches Multi-Modell-Wetter-Dashboard mit Echtzeitdaten von ECMWF, ICON und GFS, automatischer Konsens-Engine und AI-Wetter-Analyst."
+    />
+    <meta property="og:title" content="WetterKonsens — Multi-Modell Wetter-Dashboard" />
+    <meta
+      property="og:description"
+      content="Persönliches Multi-Modell-Wetter-Dashboard mit Echtzeitdaten von ECMWF, ICON und GFS, automatischer Konsens-Engine und AI-Wetter-Analyst."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fonts: Plus Jakarta Sans (Display), DM Sans (Body), JetBrains Mono (Telemetry) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS v4 Browser Runtime (kein Build-Step erforderlich) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <!-- Initial Theme Detection vor erstem Render (verhindert Aufblitzen) -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('wetterkonsens_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <style type="text/tailwindcss">
+      @custom-variant dark (&:where(.dark, .dark *));
+
+      @theme {
+        --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      html {
+        font-family: var(--font-sans);
+      }
+
+      h1, h2, h3, .font-display {
+        font-family: var(--font-display);
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-balance {
+        text-wrap: balance;
+      }
+
+      /* Dezente Scrollbars für Tabellen auf schmalen Bildschirmen */
+      .thin-scroll::-webkit-scrollbar {
+        height: 6px;
+        width: 6px;
+      }
+      .thin-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .thin-scroll::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.35);
+        border-radius: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-500/20 selection:text-sky-900 dark:selection:text-sky-200 transition-colors duration-200">
+    <!-- Top Bar: Strikt 3 Zonen (Wortmarke | Navigation | Theme-Umschalter) -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/90 dark:border-slate-800/90 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <!-- Zone 1: Wortmarke -->
+        <a href="#top" class="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600 rounded-sm">
+          WetterKonsens
+        </a>
+
+        <!-- Zone 2: Kompakte Navigationslinks -->
+        <nav aria-label="Hauptnavigation" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+          <a href="#ueberblick" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+            Überblick
+          </a>
+          <a href="#modellvergleich" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+            Modellvergleich
+          </a>
+          <a href="#wochentrend" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+            7-Tage-Trend
+          </a>
+          <a href="#ai-analyst" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+            AI-Analyst
+          </a>
+        </nav>
+
+        <!-- Zone 3: Dark/Light-Mode-Umschalter -->
+        <div class="flex items-center shrink-0">
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Farbschema wechseln"
+            class="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span id="theme-label">Dark Mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+      <!-- Workspace Toolbar: Standortsuche, Metadaten & Manuelles Neu-Laden -->
+      <section aria-label="Standort und Aktualisierung" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Standort-Info -->
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 id="location-title" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+                Graz, Österreich
+              </h1>
+              <span id="location-coords" class="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                47.0707° N, 15.4395° O
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <span id="sources-summary">Modelle werden geladen…</span>
+              <span aria-hidden="true">·</span>
+              <span id="last-updated" class="tabular-nums">Zuletzt aktualisiert: —</span>
+            </div>
+          </div>
+
+          <!-- Suchfeld + Aktualisieren-Button -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+            <div class="relative flex-1 sm:w-72 md:w-80">
+              <label for="city-search" class="sr-only">Ort suchen</label>
+              <div class="relative flex items-center">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  id="city-search"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Ort suchen (z. B. Wien, Innsbruck, Berlin)…"
+                  class="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
+                />
+              </div>
+              <!-- Geocoding-Ergebnisse -->
+              <ul
+                id="search-results"
+                role="listbox"
+                aria-label="Suchergebnisse"
+                class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto thin-scroll"
+              ></ul>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="reset-graz-btn"
+                type="button"
+                title="Zurück zum Standardort Graz"
+                class="px-3.5 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                Graz
+              </button>
+              <button
+                id="refresh-btn"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                  <path d="M21 3v5h-5"></path>
+                </svg>
+                <span>Neu laden</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fehler-/Hinweisbanner falls einzelne Modelle oder alle ausfallen -->
+        <div id="global-alert" class="hidden mt-4 p-3.5 rounded-lg border text-xs sm:text-sm" role="status"></div>
+      </section>
+
+      <!-- Sektion 1: Beste Vorhersage (Konsens-KPI-Karten) & Aktive Quellen -->
+      <section id="ueberblick" class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Kombinierte Konsens-Engine</p>
+            <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Beste Vorhersage (Aktuell)
+            </h2>
+          </div>
+          <div id="confidence-banner" class="flex items-center gap-2.5 text-sm font-medium">
+            <!-- Dynamisch gefüllt -->
+          </div>
+        </div>
+
+        <!-- 4-Spalten KPI Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- KPI 1: Temperatur -->
+          <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Temperatur (Konsens)</p>
+                <p id="kpi-temp" class="mt-1.5 font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+                  —
+                </p>
+              </div>
+              <div id="kpi-weather-icon" class="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true"></div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Gefühlt / Zustand</span>
+                <span id="kpi-feels-cond" class="font-medium tabular-nums text-right truncate">—</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Modell-Spanne</span>
+                <span id="kpi-temp-spread" class="font-mono tabular-nums">—</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 2: Niederschlag -->
+          <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Niederschlag &amp; Risiko</p>
+              <div class="mt-1.5 flex items-baseline gap-2.5">
+                <p id="kpi-precip" class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+                  —
+                </p>
+                <span id="kpi-precip-prob" class="font-mono text-sm font-medium text-sky-700 dark:text-sky-400 tabular-nums">—</span>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Nächste 24h (Konsens)</span>
+                <span id="kpi-precip-24h" class="font-mono tabular-nums">—</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Modell-Spanne (24h)</span>
+                <span id="kpi-precip-spread" class="font-mono tabular-nums">—</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 3: Wind & Luftfeuchtigkeit -->
+          <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Wind (10 m Höhe)</p>
+              <div class="mt-1.5 flex items-baseline gap-2.5">
+                <p id="kpi-wind" class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums">
+                  —
+                </p>
+                <span id="kpi-wind-dir" class="font-mono text-sm text-slate-500 dark:text-slate-400 tabular-nums">—</span>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Luftfeuchtigkeit</span>
+                <span id="kpi-humidity" class="font-mono tabular-nums">—</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-500 dark:text-slate-400">Wind-Spanne</span>
+                <span id="kpi-wind-spread" class="font-mono tabular-nums">—</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- KPI 4: Konfidenz & Aktive Quellen -->
+          <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Modell-Konfidenz</p>
+              <p id="kpi-confidence-title" class="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-snug">
+                Wird berechnet…
+              </p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
+                <span class="text-slate-500 dark:text-slate-400">Median vs. Gewicht. Ø</span>
+                <span id="kpi-median-diff" class="font-mono tabular-nums">—</span>
+              </div>
+              <div id="kpi-source-list" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-500 dark:text-slate-400">
+                —
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Interaktives 24-Stunden-Multi-Modell-Diagramm -->
+        <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+                24-Stunden-Verlauf im Modellvergleich
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Durchgezogene Linie = Konsens · Schattierter Bereich = Min/Max-Streuung zwischen den Modellen
+              </p>
+            </div>
+
+            <!-- Segmented Control für Chart-Metrik -->
+            <div role="tablist" aria-label="Diagramm-Metrik" class="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 self-start sm:self-auto">
+              <button
+                type="button"
+                role="tab"
+                data-chart-metric="temp"
+                aria-selected="true"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+              >
+                Temperatur (°C)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-chart-metric="precip"
+                aria-selected="false"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                Niederschlag (mm)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                data-chart-metric="wind"
+                aria-selected="false"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                Wind (km/h)
+              </button>
+            </div>
+          </div>
+
+          <!-- Legende -->
+          <div id="chart-legend" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
+
+          <!-- SVG Chart Container -->
+          <div class="relative w-full">
+            <div id="hourly-chart-container" class="w-full h-64 sm:h-72 select-none"></div>
+            <div
+              id="chart-tooltip"
+              class="hidden pointer-events-none absolute z-20 top-2 right-2 sm:right-4 bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-700 rounded-lg px-3.5 py-2.5 text-xs shadow-md min-w-[200px]"
+            ></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Sektion 2: Modell-Vergleichsansicht (ECMWF vs. ICON vs. GFS vs. Konsens) -->
+      <section id="modellvergleich" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Einzelquellen &amp; Abweichungen</p>
+            <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Modell-Vergleich (ECMWF vs. ICON vs. GFS)
+            </h2>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Gewichtung Konsens: ECMWF 40 % · ICON 35 % · GFS 25 %
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto thin-scroll">
+            <table class="w-full text-left border-collapse min-w-[760px]">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <th class="py-3.5 px-4">Wettermodell</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4">Wetterlage</th>
+                  <th class="py-3.5 px-4 text-right">Temp. (Δ)</th>
+                  <th class="py-3.5 px-4 text-right">Gefühlt</th>
+                  <th class="py-3.5 px-4 text-right">Niederschlag (24h)</th>
+                  <th class="py-3.5 px-4 text-right">Regenrisiko</th>
+                  <th class="py-3.5 px-4 text-right">Wind (Δ)</th>
+                  <th class="py-3.5 px-4 text-right">Feuchte</th>
+                </tr>
+              </thead>
+              <tbody id="model-comparison-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                <!-- Dynamisch gerendert -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sektion 3: 7-Tage-Vorhersage & Tagesdetail -->
+      <section id="wochentrend" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Mittelfrist-Prognose</p>
+            <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              7-Tage-Vorhersage (Konsens &amp; Modellstreuung)
+            </h2>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Tag anklicken, um die einzelnen Modellwerte zu vergleichen
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- 7-Tage-Liste -->
+          <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto thin-scroll">
+              <table class="w-full text-left border-collapse min-w-[560px]">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <th class="py-3 px-4">Tag</th>
+                    <th class="py-3 px-4">Zustand</th>
+                    <th class="py-3 px-4 text-right">Min / Max</th>
+                    <th class="py-3 px-4 text-right">Regen</th>
+                    <th class="py-3 px-4 text-right">Wind max</th>
+                    <th class="py-3 px-4 text-right">Einigkeit</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-forecast-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                  <!-- Dynamisch gerendert -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Ausgewählter Tag: Modell-Aufschlüsselung -->
+          <aside class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Tagesvergleich im Detail</p>
+                <h3 id="selected-day-title" class="font-display text-base font-semibold text-slate-900 dark:text-white">
+                  Heute
+                </h3>
+              </div>
+              <span id="selected-day-confidence" class="text-xs font-medium">—</span>
+            </div>
+            <div id="selected-day-models" class="space-y-3 text-xs">
+              <!-- Dynamisch gerendert -->
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Sektion 4: AI-Wetter-Analyst (Gemini 2.5 Flash + Lokaler Smart-Fallback) -->
+      <section id="ai-analyst" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+          <div class="space-y-1 max-w-2xl">
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Intelligente Modell-Synthese</p>
+            <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              AI-Wetter-Analyst
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Analysiert die realen Abweichungen zwischen ECMWF, ICON und GFS. Ohne API-Key arbeitet eine lokale regelbasierte Analyse sofort auf den Live-Daten; mit Ihrem persönlichen Google AI Studio Key übernimmt <span class="font-mono text-xs">gemini-2.5-flash</span>.
+            </p>
+          </div>
+
+          <!-- Gemini API-Key Eingabe (nur lokal im Browser) -->
+          <div class="w-full md:w-88 shrink-0 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="gemini-key-input" class="text-xs font-medium text-slate-700 dark:text-slate-200">
+                Google AI Studio API-Key (optional)
+              </label>
+              <span id="ai-mode-indicator" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Lokale Auswertung aktiv
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <input
+                  id="gemini-key-input"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="AIza… (nur im Browser)"
+                  class="w-full min-h-[40px] px-3 py-1.5 pr-16 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+                />
+                <button
+                  id="toggle-key-vis"
+                  type="button"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-1.5 py-1 cursor-pointer"
+                >
+                  Zeigen
+                </button>
+              </div>
+              <button
+                id="clear-key-btn"
+                type="button"
+                title="Gespeicherten API-Key entfernen"
+                class="hidden px-2.5 py-1.5 min-h-[40px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Löschen
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Speicherung ausschließlich in Ihrem Browser (<span class="font-mono">localStorage</span>).
+            </p>
+          </div>
+        </div>
+
+        <!-- Steuerung & Eigene Frage -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button
+              id="ai-briefing-btn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            >
+              <span>Modelle vergleichen &amp; Tagesbriefing erstellen</span>
+            </button>
+
+            <form id="ai-question-form" class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <label for="ai-question-input" class="sr-only">Eigene Wetterfrage stellen</label>
+              <input
+                id="ai-question-input"
+                type="text"
+                placeholder="Eigene Frage stellen, z. B.: Wann ist heute das beste Wetterfenster?"
+                class="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
+              />
+              <button
+                id="ai-ask-btn"
+                type="submit"
+                class="px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              >
+                Frage auswerten
+              </button>
+            </form>
+          </div>
+
+          <!-- Schnellfragen -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-500 dark:text-slate-400 mr-1">Beispielfragen:</span>
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+              Welches Modell liegt bei Regen heute wahrscheinlicher richtig?
+            </button>
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+              Wann ist heute das beste Wetterfenster?
+            </button>
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+              Wie entwickelt sich die Modell-Einigkeit in den nächsten 7 Tagen?
+            </button>
+          </div>
+        </div>
+
+        <!-- Analyse-Ausgabe -->
+        <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
+            <span id="ai-output-source" class="font-medium text-slate-700 dark:text-slate-300">
+              Lokale Modell-Auswertung
+            </span>
+            <span id="ai-output-time" class="font-mono tabular-nums">—</span>
+          </div>
+          <div id="ai-output-body" class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed space-y-2.5">
+            <p class="text-slate-500 dark:text-slate-400">Wetterdaten werden geladen…</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer mit kompakter lokaler Startanleitung -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p>
+          Wetterdaten &amp; Geocoding: Open-Meteo API (ECMWF IFS, DWD ICON, NOAA GFS) · Keine Registrierung nötig.
+        </p>
+        <p>
+          Einzeldatei-Anwendung ohne Build-Step.
+        </p>
+      </div>
+      <details class="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
+        <summary class="font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+          Kurzanleitung: Datei lokal öffnen oder über einen lokalen Server starten
+        </summary>
+        <div class="mt-3 space-y-2 text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p>
+            <strong>Option 1 (Direkt im Browser):</strong> Speichern Sie diese Datei als <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">index.html</code> und öffnen Sie sie per Doppelklick direkt in Chrome, Firefox, Safari oder Edge. Alle API-Aufrufe laufen direkt aus dem Browser.
+          </p>
+          <p>
+            <strong>Option 2 (Lokaler Webserver):</strong> Öffnen Sie im Ordner der Datei ein Terminal und starten Sie einen Einzeiler-Server — zum Beispiel mit Python:
+            <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">python3 -m http.server 8080</code>
+            (oder mit Node.js: <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">npx serve .</code>) und öffnen Sie anschließend <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">http://localhost:8080</code>.
+          </p>
+        </div>
+      </details>
+    </footer>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // =====================================================================
+        // 1. KONFIGURATION & MODELL-DEFINITIONEN
+        // =====================================================================
+        var DEFAULT_LOCATION = {
+          name: 'Graz',
+          region: 'Steiermark',
+          country: 'Österreich',
+          latitude: 47.0707,
+          longitude: 15.4395,
+        };
+
+        var MODELS = [
+          {
+            id: 'ecmwf_ifs025',
+            shortName: 'ECMWF IFS',
+            fullName: 'ECMWF IFS 0.25°',
+            provider: 'Europäisches Zentrum (EZMW)',
+            weight: 0.40,
+            colorLight: '#0284c7',
+            colorDark: '#38bdf8',
+            dash: '',
+          },
+          {
+            id: 'icon_seamless',
+            shortName: 'DWD ICON',
+            fullName: 'DWD ICON Seamless',
+            provider: 'Deutscher Wetterdienst',
+            weight: 0.35,
+            colorLight: '#059669',
+            colorDark: '#34d399',
+            dash: '5 4',
+          },
+          {
+            id: 'gfs_seamless',
+            shortName: 'NOAA GFS',
+            fullName: 'NOAA GFS Seamless',
+            provider: 'US National Weather Service',
+            weight: 0.25,
+            colorLight: '#d97706',
+            colorDark: '#fbbf24',
+            dash: '2 3',
+          },
+        ];
+
+        var STORAGE_KEY_THEME = 'wetterkonsens_theme';
+        var STORAGE_KEY_GEMINI = 'wetterkonsens_gemini_key';
+
+        var state = {
+          location: Object.assign({}, DEFAULT_LOCATION),
+          modelResults: [],
+          consensus: null,
+          selectedDayIndex: 0,
+          chartMetric: 'temp',
+          hoverHourIndex: null,
+          lastUpdated: null,
+          isLoading: false,
+          isAiLoading: false,
+        };
+
+        // =====================================================================
+        // 2. DOM-REFERENZEN
+        // =====================================================================
+        var el = {
+          themeToggle: document.getElementById('theme-toggle'),
+          themeLabel: document.getElementById('theme-label'),
+          locationTitle: document.getElementById('location-title'),
+          locationCoords: document.getElementById('location-coords'),
+          sourcesSummary: document.getElementById('sources-summary'),
+          lastUpdated: document.getElementById('last-updated'),
+          citySearch: document.getElementById('city-search'),
+          searchResults: document.getElementById('search-results'),
+          resetGrazBtn: document.getElementById('reset-graz-btn'),
+          refreshBtn: document.getElementById('refresh-btn'),
+          refreshIcon: document.getElementById('refresh-icon'),
+          globalAlert: document.getElementById('global-alert'),
+
+          confidenceBanner: document.getElementById('confidence-banner'),
+          kpiTemp: document.getElementById('kpi-temp'),
+          kpiWeatherIcon: document.getElementById('kpi-weather-icon'),
+          kpiFeelsCond: document.getElementById('kpi-feels-cond'),
+          kpiTempSpread: document.getElementById('kpi-temp-spread'),
+          kpiPrecip: document.getElementById('kpi-precip'),
+          kpiPrecipProb: document.getElementById('kpi-precip-prob'),
+          kpiPrecip24h: document.getElementById('kpi-precip-24h'),
+          kpiPrecipSpread: document.getElementById('kpi-precip-spread'),
+          kpiWind: document.getElementById('kpi-wind'),
+          kpiWindDir: document.getElementById('kpi-wind-dir'),
+          kpiHumidity: document.getElementById('kpi-humidity'),
+          kpiWindSpread: document.getElementById('kpi-wind-spread'),
+          kpiConfidenceTitle: document.getElementById('kpi-confidence-title'),
+          kpiMedianDiff: document.getElementById('kpi-median-diff'),
+          kpiSourceList: document.getElementById('kpi-source-list'),
+
+          chartTabs: document.querySelectorAll('.chart-tab'),
+          chartLegend: document.getElementById('chart-legend'),
+          chartContainer: document.getElementById('hourly-chart-container'),
+          chartTooltip: document.getElementById('chart-tooltip'),
+
+          modelComparisonTbody: document.getElementById('model-comparison-tbody'),
+          dailyForecastTbody: document.getElementById('daily-forecast-tbody'),
+          selectedDayTitle: document.getElementById('selected-day-title'),
+          selectedDayConfidence: document.getElementById('selected-day-confidence'),
+          selectedDayModels: document.getElementById('selected-day-models'),
+
+          geminiKeyInput: document.getElementById('gemini-key-input'),
+          toggleKeyVis: document.getElementById('toggle-key-vis'),
+          clearKeyBtn: document.getElementById('clear-key-btn'),
+          aiModeIndicator: document.getElementById('ai-mode-indicator'),
+          aiBriefingBtn: document.getElementById('ai-briefing-btn'),
+          aiQuestionForm: document.getElementById('ai-question-form'),
+          aiQuestionInput: document.getElementById('ai-question-input'),
+          aiAskBtn: document.getElementById('ai-ask-btn'),
+          aiPresetBtns: document.querySelectorAll('.ai-preset-btn'),
+          aiOutputSource: document.getElementById('ai-output-source'),
+          aiOutputTime: document.getElementById('ai-output-time'),
+          aiOutputBody: document.getElementById('ai-output-body'),
+        };
+
+        // =====================================================================
+        // 3. HILFSFUNKTIONEN (WMO CODES, ICONS, MATHEMATIK, FORMATIERUNG)
+        // =====================================================================
+        function isDark() {
+          return document.documentElement.classList.contains('dark');
+        }
+
+        function isFiniteNum(v) {
+          return typeof v === 'number' && Number.isFinite(v);
+        }
+
+        function fmtNum(v, decimals) {
+          if (!isFiniteNum(v)) return '—';
+          return v.toFixed(decimals === undefined ? 1 : decimals).replace('.', ',');
+        }
+
+        function fmtSigned(v, decimals, unit) {
+          if (!isFiniteNum(v)) return '—';
+          var d = decimals === undefined ? 1 : decimals;
+          var rounded = Number(v.toFixed(d));
+          var sign = rounded > 0 ? '+' : '';
+          return sign + rounded.toFixed(d).replace('.', ',') + (unit ? ' ' + unit : '');
+        }
+
+        function windDirectionLabel(deg) {
+          if (!isFiniteNum(deg)) return '—';
+          var dirs = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+          return dirs[Math.round(deg / 45) % 8] + ' (' + Math.round(deg) + '°)';
+        }
+
+        function weatherInfo(code) {
+          if (!isFiniteNum(code)) return { label: 'Keine Angabe', kind: 'cloud' };
+          if (code === 0) return { label: 'Klarer Himmel', kind: 'sun' };
+          if (code === 1) return { label: 'Überwiegend klar', kind: 'partly' };
+          if (code === 2) return { label: 'Teilweise bewölkt', kind: 'partly' };
+          if (code === 3) return { label: 'Bedeckt', kind: 'cloud' };
+          if (code === 45 || code === 48) return { label: 'Nebel / Reifnebel', kind: 'fog' };
+          if (code >= 51 && code <= 57) return { label: 'Sprühregen', kind: 'rain' };
+          if (code >= 61 && code <= 67) return { label: code >= 63 ? 'Regen' : 'Leichter Regen', kind: 'rain' };
+          if (code >= 71 && code <= 77) return { label: 'Schneefall', kind: 'snow' };
+          if (code >= 80 && code <= 82) return { label: 'Regenschauer', kind: 'rain' };
+          if (code === 85 || code === 86) return { label: 'Schneeschauer', kind: 'snow' };
+          if (code >= 95) return { label: 'Gewitter', kind: 'storm' };
+          return { label: 'Wechselhaft', kind: 'cloud' };
+        }
+
+        function getWeatherSvg(kind, sizeClass) {
+          var cls = sizeClass || 'w-6 h-6';
+          if (kind === 'sun') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>';
+          }
+          if (kind === 'partly') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128"></path><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"></path></svg>';
+          }
+          if (kind === 'rain') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M16 14v6M8 14v6M12 16v6"></path></svg>';
+          }
+          if (kind === 'snow') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"></path></svg>';
+          }
+          if (kind === 'storm') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"></path><path d="m13 12-3 5h4l-3 5"></path></svg>';
+          }
+          if (kind === 'fog') {
+            return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path><path d="M6 19h12M8 22h8"></path></svg>';
+          }
+          return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>';
+        }
+
+        function weightedStats(items) {
+          // items: [{ value, weight }]
+          var valid = items.filter(function (x) {
+            return isFiniteNum(x.value);
+          });
+          if (valid.length === 0) {
+            return { avg: null, median: null, min: null, max: null, spread: null, count: 0 };
+          }
+          var totalWeight = valid.reduce(function (acc, x) { return acc + x.weight; }, 0);
+          var avg = valid.reduce(function (acc, x) {
+            return acc + x.value * (totalWeight > 0 ? x.weight / totalWeight : 1 / valid.length);
+          }, 0);
+
+          var sorted = valid.map(function (x) { return x.value; }).sort(function (a, b) { return a - b; });
+          var mid = Math.floor(sorted.length / 2);
+          var median = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+          var min = sorted[0];
+          var max = sorted[sorted.length - 1];
+          return {
+            avg: avg,
+            median: median,
+            min: min,
+            max: max,
+            spread: max - min,
+            count: valid.length,
+          };
+        }
+
+        function weightedModeCode(items) {
+          var valid = items.filter(function (x) { return isFiniteNum(x.value); });
+          if (!valid.length) return null;
+          var scores = {};
+          valid.forEach(function (x) {
+            scores[x.value] = (scores[x.value] || 0) + x.weight;
+          });
+          var bestCode = valid[0].value;
+          var bestScore = -1;
+          Object.keys(scores).forEach(function (k) {
+            if (scores[k] > bestScore) {
+              bestScore = scores[k];
+              bestCode = Number(k);
+            }
+          });
+          return bestCode;
+        }
+
+        function evaluateConfidence(tempSpread, precipSpread, windSpread, activeCount) {
+          var iconWarn = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>';
+          var iconOk = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><path d="m9 11 3 3L22 4"></path></svg>';
+          var iconInfo = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>';
+
+          if (activeCount <= 1) {
+            return {
+              level: 'limited',
+              label: 'Eingeschränkte Datenbasis (nur 1 Modell aktiv)',
+              shortLabel: '1 Modell aktiv',
+              textColor: 'text-amber-700 dark:text-amber-400',
+              iconSvg: iconWarn,
+            };
+          }
+          var t = isFiniteNum(tempSpread) ? tempSpread : 0;
+          var p = isFiniteNum(precipSpread) ? precipSpread : 0;
+          var w = isFiniteNum(windSpread) ? windSpread : 0;
+
+          if (t <= 1.5 && p <= 1.5 && w <= 8) {
+            return {
+              level: 'high',
+              label: 'Hohe Einigkeit',
+              shortLabel: 'Hohe Einigkeit',
+              textColor: 'text-emerald-700 dark:text-emerald-400',
+              iconSvg: iconOk,
+            };
+          }
+          if (t <= 3.5 && p <= 4.5 && w <= 16) {
+            return {
+              level: 'medium',
+              label: 'Mittlere Abweichung',
+              shortLabel: 'Mittlere Abweichung',
+              textColor: 'text-amber-700 dark:text-amber-400',
+              iconSvg: iconInfo,
+            };
+          }
+          return {
+            level: 'low',
+            label: 'Unsicher – Modelle weichen stark ab',
+            shortLabel: 'Stark abweichend',
+            textColor: 'text-rose-700 dark:text-rose-400',
+            iconSvg: iconWarn,
+          };
+        }
+
+        // =====================================================================
+        // 4. OPEN-METEO API ABRUF (MULTI-MODELL MIT FEHLERTOLERANZ)
+        // =====================================================================
+        function fetchSingleModel(model, lat, lon) {
+          var params = new URLSearchParams({
+            latitude: String(lat),
+            longitude: String(lon),
+            models: model.id,
+            timezone: 'auto',
+            forecast_days: '7',
+            current: [
+              'temperature_2m',
+              'apparent_temperature',
+              'relative_humidity_2m',
+              'precipitation',
+              'weather_code',
+              'wind_speed_10m',
+              'wind_direction_10m',
+            ].join(','),
+            hourly: [
+              'temperature_2m',
+              'apparent_temperature',
+              'relative_humidity_2m',
+              'precipitation_probability',
+              'precipitation',
+              'weather_code',
+              'wind_speed_10m',
+            ].join(','),
+            daily: [
+              'weather_code',
+              'temperature_2m_max',
+              'temperature_2m_min',
+              'precipitation_sum',
+              'precipitation_probability_max',
+              'wind_speed_10m_max',
+            ].join(','),
+          });
+
+          var controller = new AbortController();
+          var timeoutId = setTimeout(function () { controller.abort(); }, 12000);
+
+          return fetch('https://api.open-meteo.com/v1/forecast?' + params.toString(), {
+            signal: controller.signal,
+          })
+            .then(function (res) {
+              clearTimeout(timeoutId);
+              if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+              }
+              return res.json();
+            })
+            .then(function (data) {
+              if (!data || data.error || !data.current || !data.hourly || !data.daily) {
+                throw new Error((data && data.reason) || 'Unvollständige Modelldaten');
+              }
+              return {
+                model: model,
+                ok: true,
+                error: null,
+                data: data,
+              };
+            })
+            .catch(function (err) {
+              clearTimeout(timeoutId);
+              return {
+                model: model,
+                ok: false,
+                error: err && err.name === 'AbortError' ? 'Zeitüberschreitung' : (err.message || 'Abruffehler'),
+                data: null,
+              };
+            });
+        }
+
+        function findCurrentHourIndex(hourlyTimes, currentTime) {
+          if (!Array.isArray(hourlyTimes) || !hourlyTimes.length) return 0;
+          if (currentTime) {
+            var prefix = currentTime.slice(0, 13);
+            var idx = hourlyTimes.findIndex(function (t) { return t.indexOf(prefix) === 0; });
+            if (idx !== -1) return idx;
+          }
+          return 0;
+        }
+
+        function buildConsensus(results) {
+          var active = results.filter(function (r) { return r.ok; });
+          if (active.length === 0) return null;
+
+          // Aktuelle Stunde je Modell bestimmen
+          var currentList = active.map(function (r) {
+            var cur = r.data.current;
+            var h = r.data.hourly;
+            var hIdx = findCurrentHourIndex(h.time, cur.time);
+
+            // 24h Niederschlagssumme & max Regenwahrscheinlichkeit ab aktueller Stunde
+            var precip24 = 0;
+            var precip24Valid = false;
+            var probMax24 = null;
+            for (var i = hIdx; i < Math.min(hIdx + 24, h.time.length); i++) {
+              if (isFiniteNum(h.precipitation && h.precipitation[i])) {
+                precip24 += h.precipitation[i];
+                precip24Valid = true;
+              }
+              if (isFiniteNum(h.precipitation_probability && h.precipitation_probability[i])) {
+                if (probMax24 === null || h.precipitation_probability[i] > probMax24) {
+                  probMax24 = h.precipitation_probability[i];
+                }
+              }
+            }
+
+            var currentProb = isFiniteNum(h.precipitation_probability && h.precipitation_probability[hIdx])
+              ? h.precipitation_probability[hIdx]
+              : probMax24;
+
+            return {
+              model: r.model,
+              hIdx: hIdx,
+              temp: cur.temperature_2m,
+              apparent: cur.apparent_temperature,
+              humidity: cur.relative_humidity_2m,
+              precipNow: cur.precipitation,
+              precip24h: precip24Valid ? precip24 : null,
+              precipProb: currentProb,
+              wind: cur.wind_speed_10m,
+              windDir: cur.wind_direction_10m,
+              code: cur.weather_code,
+            };
+          });
+
+          var tempStats = weightedStats(currentList.map(function (c) { return { value: c.temp, weight: c.model.weight }; }));
+          var apparentStats = weightedStats(currentList.map(function (c) { return { value: c.apparent, weight: c.model.weight }; }));
+          var humidityStats = weightedStats(currentList.map(function (c) { return { value: c.humidity, weight: c.model.weight }; }));
+          var precipNowStats = weightedStats(currentList.map(function (c) { return { value: c.precipNow, weight: c.model.weight }; }));
+          var precip24Stats = weightedStats(currentList.map(function (c) { return { value: c.precip24h, weight: c.model.weight }; }));
+          var precipProbStats = weightedStats(currentList.map(function (c) { return { value: c.precipProb, weight: c.model.weight }; }));
+          var windStats = weightedStats(currentList.map(function (c) { return { value: c.wind, weight: c.model.weight }; }));
+          var windDirStats = weightedStats(currentList.map(function (c) { return { value: c.windDir, weight: c.model.weight }; }));
+          var codeConsensus = weightedModeCode(currentList.map(function (c) { return { value: c.code, weight: c.model.weight }; }));
+
+          var overallConfidence = evaluateConfidence(
+            tempStats.spread,
+            precip24Stats.spread,
+            windStats.spread,
+            active.length
+          );
+
+          // 24-Stunden-Zeitreihe (ab aktuellem Index des ersten aktiven Modells)
+          var refModel = active[0];
+          var refStartIdx = findCurrentHourIndex(refModel.data.hourly.time, refModel.data.current.time);
+          var hourlySeries = [];
+
+          for (var offset = 0; offset < 24; offset++) {
+            var targetTime = refModel.data.hourly.time[refStartIdx + offset];
+            if (!targetTime) break;
+
+            var perModelHour = {};
+            var tItems = [];
+            var pItems = [];
+            var probItems = [];
+            var wItems = [];
+
+            active.forEach(function (r) {
+              var h = r.data.hourly;
+              var idx = h.time.indexOf(targetTime);
+              if (idx === -1) idx = refStartIdx + offset;
+              var tv = h.temperature_2m ? h.temperature_2m[idx] : null;
+              var pv = h.precipitation ? h.precipitation[idx] : null;
+              var prv = h.precipitation_probability ? h.precipitation_probability[idx] : null;
+              var wv = h.wind_speed_10m ? h.wind_speed_10m[idx] : null;
+
+              perModelHour[r.model.id] = {
+                temp: tv,
+                precip: pv,
+                precipProb: prv,
+                wind: wv,
+              };
+              tItems.push({ value: tv, weight: r.model.weight });
+              pItems.push({ value: pv, weight: r.model.weight });
+              probItems.push({ value: prv, weight: r.model.weight });
+              wItems.push({ value: wv, weight: r.model.weight });
+            });
+
+            hourlySeries.push({
+              time: targetTime,
+              label: targetTime.slice(11, 16),
+              temp: weightedStats(tItems),
+              precip: weightedStats(pItems),
+              precipProb: weightedStats(probItems),
+              wind: weightedStats(wItems),
+              models: perModelHour,
+            });
+          }
+
+          // 7-Tage-Vorhersage
+          var refDays = refModel.data.daily.time || [];
+          var dailySeries = [];
+
+          for (var d = 0; d < Math.min(7, refDays.length); d++) {
+            var dateStr = refDays[d];
+            var maxItems = [];
+            var minItems = [];
+            var pSumItems = [];
+            var pProbItems = [];
+            var wMaxItems = [];
+            var codeItems = [];
+            var perModelDay = [];
+
+            results.forEach(function (r) {
+              if (!r.ok) {
+                perModelDay.push({ model: r.model, ok: false, error: r.error });
+                return;
+              }
+              var dy = r.data.daily;
+              var idx = dy.time.indexOf(dateStr);
+              if (idx === -1) idx = d;
+
+              var tMax = dy.temperature_2m_max ? dy.temperature_2m_max[idx] : null;
+              var tMin = dy.temperature_2m_min ? dy.temperature_2m_min[idx] : null;
+              var pSum = dy.precipitation_sum ? dy.precipitation_sum[idx] : null;
+              var pProb = dy.precipitation_probability_max ? dy.precipitation_probability_max[idx] : null;
+              var wMax = dy.wind_speed_10m_max ? dy.wind_speed_10m_max[idx] : null;
+              var wCode = dy.weather_code ? dy.weather_code[idx] : null;
+
+              maxItems.push({ value: tMax, weight: r.model.weight });
+              minItems.push({ value: tMin, weight: r.model.weight });
+              pSumItems.push({ value: pSum, weight: r.model.weight });
+              pProbItems.push({ value: pProb, weight: r.model.weight });
+              wMaxItems.push({ value: wMax, weight: r.model.weight });
+              codeItems.push({ value: wCode, weight: r.model.weight });
+
+              perModelDay.push({
+                model: r.model,
+                ok: true,
+                tMax: tMax,
+                tMin: tMin,
+                pSum: pSum,
+                pProb: pProb,
+                wMax: wMax,
+                code: wCode,
+              });
+            });
+
+            var maxStats = weightedStats(maxItems);
+            var minStats = weightedStats(minItems);
+            var pSumStats = weightedStats(pSumItems);
+            var pProbStats = weightedStats(pProbItems);
+            var wMaxStats = weightedStats(wMaxItems);
+            var dayCode = weightedModeCode(codeItems);
+
+            var tempDaySpread = Math.max(maxStats.spread || 0, minStats.spread || 0);
+            var dayConf = evaluateConfidence(tempDaySpread, pSumStats.spread, wMaxStats.spread, active.length);
+
+            dailySeries.push({
+              date: dateStr,
+              tempMax: maxStats,
+              tempMin: minStats,
+              precipSum: pSumStats,
+              precipProbMax: pProbStats,
+              windMax: wMaxStats,
+              code: dayCode,
+              confidence: dayConf,
+              models: perModelDay,
+            });
+          }
+
+          return {
+            activeCount: active.length,
+            totalCount: results.length,
+            timezone: refModel.data.timezone || 'Europe/Vienna',
+            currentByModel: currentList,
+            current: {
+              temp: tempStats,
+              apparent: apparentStats,
+              humidity: humidityStats,
+              precipNow: precipNowStats,
+              precip24h: precip24Stats,
+              precipProb: precipProbStats,
+              wind: windStats,
+              windDir: windDirStats.avg,
+              code: codeConsensus,
+              confidence: overallConfidence,
+            },
+            hourly: hourlySeries,
+            daily: dailySeries,
+          };
+        }
+
+        // =====================================================================
+        // 5. RENDERING (KPIs, DIAGRAMM, MODELLTABELLE, 7-TAGE, TAGESDETAIL)
+        // =====================================================================
+        function setLoadingState(loading) {
+          state.isLoading = loading;
+          el.refreshBtn.disabled = loading;
+          if (loading) {
+            el.refreshIcon.classList.add('animate-spin');
+            el.sourcesSummary.textContent = 'Modelldaten werden abgerufen…';
+          } else {
+            el.refreshIcon.classList.remove('animate-spin');
+          }
+        }
+
+        function renderHeaderMeta() {
+          var loc = state.location;
+          var parts = [loc.name];
+          if (loc.region && loc.region !== loc.name) parts.push(loc.region);
+          if (loc.country) parts.push(loc.country);
+          el.locationTitle.textContent = parts.join(', ');
+
+          var latDir = loc.latitude >= 0 ? 'N' : 'S';
+          var lonDir = loc.longitude >= 0 ? 'O' : 'W';
+          el.locationCoords.textContent =
+            Math.abs(loc.latitude).toFixed(4) + '° ' + latDir + ', ' +
+            Math.abs(loc.longitude).toFixed(4) + '° ' + lonDir;
+
+          if (state.lastUpdated) {
+            el.lastUpdated.textContent =
+              'Zuletzt aktualisiert: ' +
+              state.lastUpdated.toLocaleTimeString('de-AT', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              });
+          }
+
+          var okNames = state.modelResults
+            .filter(function (r) { return r.ok; })
+            .map(function (r) { return r.model.shortName; });
+          var failNames = state.modelResults
+            .filter(function (r) { return !r.ok; })
+            .map(function (r) { return r.model.shortName; });
+
+          if (state.modelResults.length) {
+            el.sourcesSummary.textContent =
+              okNames.length + ' von ' + state.modelResults.length + ' Modellen aktiv (' + okNames.join(', ') + ')';
+          }
+
+          if (failNames.length > 0 && okNames.length > 0) {
+            el.globalAlert.className =
+              'mt-4 p-3.5 rounded-lg border text-xs sm:text-sm bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200';
+            el.globalAlert.textContent =
+              'Hinweis: ' + failNames.join(', ') + ' konnte(n) aktuell nicht geladen werden. Der Konsens wird automatisch aus den ' + okNames.length + ' verfügbaren Modellen (' + okNames.join(', ') + ') berechnet.';
+            el.globalAlert.classList.remove('hidden');
+          } else if (state.modelResults.length > 0 && okNames.length === 0) {
+            el.globalAlert.className =
+              'mt-4 p-3.5 rounded-lg border text-xs sm:text-sm bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200';
+            el.globalAlert.textContent =
+              'Alle Wettermodelle konnten nicht abgerufen werden. Bitte prüfen Sie Ihre Internetverbindung und klicken Sie auf „Neu laden“.';
+            el.globalAlert.classList.remove('hidden');
+          } else {
+            el.globalAlert.classList.add('hidden');
+          }
+        }
+
+        function renderKpis() {
+          var c = state.consensus;
+          if (!c) {
+            el.kpiTemp.textContent = '—';
+            el.kpiPrecip.textContent = '—';
+            el.kpiWind.textContent = '—';
+            el.kpiConfidenceTitle.textContent = 'Keine Daten';
+            return;
+          }
+
+          var cur = c.current;
+          var info = weatherInfo(cur.code);
+
+          el.kpiTemp.textContent = fmtNum(cur.temp.avg, 1) + ' °C';
+          el.kpiWeatherIcon.innerHTML = getWeatherSvg(info.kind, 'w-6 h-6');
+          el.kpiFeelsCond.textContent = fmtNum(cur.apparent.avg, 1) + ' °C · ' + info.label;
+          el.kpiTempSpread.textContent =
+            fmtNum(cur.temp.min, 1) + ' bis ' + fmtNum(cur.temp.max, 1) + ' °C (Δ ' + fmtNum(cur.temp.spread, 1) + ' °C)';
+
+          el.kpiPrecip.textContent = fmtNum(cur.precipNow.avg, 1) + ' mm';
+          el.kpiPrecipProb.textContent = isFiniteNum(cur.precipProb.avg)
+            ? Math.round(cur.precipProb.avg) + ' % Risiko'
+            : 'Risiko k. A.';
+          el.kpiPrecip24h.textContent = fmtNum(cur.precip24h.avg, 1) + ' mm';
+          el.kpiPrecipSpread.textContent =
+            fmtNum(cur.precip24h.min, 1) + '–' + fmtNum(cur.precip24h.max, 1) + ' mm';
+
+          el.kpiWind.textContent = fmtNum(cur.wind.avg, 0) + ' km/h';
+          el.kpiWindDir.textContent = windDirectionLabel(cur.windDir);
+          el.kpiHumidity.textContent = isFiniteNum(cur.humidity.avg) ? Math.round(cur.humidity.avg) + ' %' : '—';
+          el.kpiWindSpread.textContent =
+            fmtNum(cur.wind.min, 0) + '–' + fmtNum(cur.wind.max, 0) + ' km/h (Δ ' + fmtNum(cur.wind.spread, 0) + ')';
+
+          el.kpiConfidenceTitle.textContent = cur.confidence.label;
+          el.kpiConfidenceTitle.className =
+            'mt-1.5 font-display text-lg sm:text-xl font-bold tracking-tight leading-snug ' + cur.confidence.textColor;
+
+          el.confidenceBanner.innerHTML =
+            '<span class="inline-flex items-center gap-1.5 ' + cur.confidence.textColor + '">' +
+              cur.confidence.iconSvg +
+              '<span>' + cur.confidence.label + '</span>' +
+            '</span>';
+
+          el.kpiMedianDiff.textContent =
+            fmtNum(cur.temp.median, 1) + ' °C / ' + fmtNum(cur.temp.avg, 1) + ' °C';
+
+          el.kpiSourceList.innerHTML = state.modelResults
+            .map(function (r) {
+              var stateText = r.ok ? 'Aktiv' : 'Fehler';
+              var cls = r.ok
+                ? 'text-slate-700 dark:text-slate-300 font-medium'
+                : 'text-rose-600 dark:text-rose-400';
+              return '<span class="' + cls + '">' + r.model.shortName + ': ' + stateText + '</span>';
+            })
+            .join('<span aria-hidden="true">·</span>');
+        }
+
+        function renderModelComparison() {
+          var c = state.consensus;
+          var rows = [];
+
+          state.modelResults.forEach(function (res) {
+            if (!res.ok) {
+              rows.push(
+                '<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">' +
+                  '<td class="py-3.5 px-4 font-medium text-slate-900 dark:text-white">' +
+                    '<div>' + res.model.fullName + '</div>' +
+                    '<div class="text-xs font-normal text-slate-500 dark:text-slate-400">' + res.model.provider + '</div>' +
+                  '</td>' +
+                  '<td class="py-3.5 px-4 text-xs font-medium text-rose-700 dark:text-rose-400">Fehler (' + escapeHtml(res.error) + ')</td>' +
+                  '<td colspan="7" class="py-3.5 px-4 text-xs text-slate-400 dark:text-slate-500">Quelle nicht verfügbar — Konsens nutzt übrige Modelle.</td>' +
+                '</tr>'
+              );
+              return;
+            }
+
+            var item = c.currentByModel.find(function (m) { return m.model.id === res.model.id; });
+            var info = weatherInfo(item.code);
+            var tempDelta = isFiniteNum(item.temp) && isFiniteNum(c.current.temp.avg)
+              ? item.temp - c.current.temp.avg
+              : null;
+            var windDelta = isFiniteNum(item.wind) && isFiniteNum(c.current.wind.avg)
+              ? item.wind - c.current.wind.avg
+              : null;
+            var color = isDark() ? res.model.colorDark : res.model.colorLight;
+
+            rows.push(
+              '<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">' +
+                '<td class="py-3.5 px-4">' +
+                  '<div class="flex items-center gap-2.5">' +
+                    '<span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background:' + color + '" aria-hidden="true"></span>' +
+                    '<div>' +
+                      '<div class="font-medium text-slate-900 dark:text-white">' + res.model.fullName + '</div>' +
+                      '<div class="text-xs text-slate-500 dark:text-slate-400">' + res.model.provider + ' · Gewicht ' + Math.round(res.model.weight * 100) + '%</div>' +
+                    '</div>' +
+                  '</div>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-xs font-medium text-emerald-700 dark:text-emerald-400">Aktiv</td>' +
+                '<td class="py-3.5 px-4">' +
+                  '<div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">' +
+                    '<span class="text-slate-500 dark:text-slate-400 shrink-0">' + getWeatherSvg(info.kind, 'w-4 h-4') + '</span>' +
+                    '<span class="text-xs sm:text-sm">' + info.label + '</span>' +
+                  '</div>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums">' +
+                  '<span class="font-semibold text-slate-900 dark:text-white">' + fmtNum(item.temp, 1) + ' °C</span>' +
+                  '<span class="block text-[11px] text-slate-500 dark:text-slate-400">' + fmtSigned(tempDelta, 1, '°C') + '</span>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">' +
+                  fmtNum(item.apparent, 1) + ' °C' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">' +
+                  fmtNum(item.precip24h, 1) + ' mm' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">' +
+                  (isFiniteNum(item.precipProb) ? Math.round(item.precipProb) + ' %' : '—') +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums">' +
+                  '<span class="text-slate-800 dark:text-slate-200">' + fmtNum(item.wind, 0) + ' km/h</span>' +
+                  '<span class="block text-[11px] text-slate-500 dark:text-slate-400">' + fmtSigned(windDelta, 0, 'km/h') + '</span>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">' +
+                  (isFiniteNum(item.humidity) ? Math.round(item.humidity) + ' %' : '—') +
+                '</td>' +
+              '</tr>'
+            );
+          });
+
+          if (c) {
+            var cInfo = weatherInfo(c.current.code);
+            rows.push(
+              '<tr class="bg-sky-50/70 dark:bg-sky-950/30 font-medium border-t-2 border-slate-200 dark:border-slate-700">' +
+                '<td class="py-3.5 px-4">' +
+                  '<div class="font-display font-bold text-slate-900 dark:text-white">Konsens (Beste Vorhersage)</div>' +
+                  '<div class="text-xs font-normal text-slate-600 dark:text-slate-300">Gewichteter Durchschnitt · Median Temp: ' + fmtNum(c.current.temp.median, 1) + ' °C</div>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-xs font-semibold text-sky-700 dark:text-sky-400">' + c.activeCount + '/' + c.totalCount + ' Quellen</td>' +
+                '<td class="py-3.5 px-4">' +
+                  '<div class="flex items-center gap-2 text-slate-900 dark:text-white">' +
+                    '<span class="text-sky-600 dark:text-sky-400 shrink-0">' + getWeatherSvg(cInfo.kind, 'w-4 h-4') + '</span>' +
+                    '<span class="text-xs sm:text-sm">' + cInfo.label + '</span>' +
+                  '</div>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums">' +
+                  '<span class="font-bold text-slate-900 dark:text-white">' + fmtNum(c.current.temp.avg, 1) + ' °C</span>' +
+                  '<span class="block text-[11px] text-slate-500 dark:text-slate-400">± ' + fmtNum((c.current.temp.spread || 0) / 2, 1) + ' °C</span>' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">' +
+                  fmtNum(c.current.apparent.avg, 1) + ' °C' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">' +
+                  fmtNum(c.current.precip24h.avg, 1) + ' mm' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">' +
+                  (isFiniteNum(c.current.precipProb.avg) ? Math.round(c.current.precipProb.avg) + ' %' : '—') +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">' +
+                  fmtNum(c.current.wind.avg, 0) + ' km/h' +
+                '</td>' +
+                '<td class="py-3.5 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-white">' +
+                  (isFiniteNum(c.current.humidity.avg) ? Math.round(c.current.humidity.avg) + ' %' : '—') +
+                '</td>' +
+              '</tr>'
+            );
+          }
+
+          el.modelComparisonTbody.innerHTML = rows.join('');
+        }
+
+        function formatDayLabel(dateStr, idx) {
+          if (idx === 0) return 'Heute';
+          if (idx === 1) return 'Morgen';
+          var d = new Date(dateStr + 'T12:00:00');
+          return d.toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        }
+
+        function renderDailyForecast() {
+          var c = state.consensus;
+          if (!c || !c.daily.length) {
+            el.dailyForecastTbody.innerHTML =
+              '<tr><td colspan="6" class="py-6 px-4 text-center text-sm text-slate-500">Keine Tagesdaten verfügbar.</td></tr>';
+            return;
+          }
+
+          el.dailyForecastTbody.innerHTML = c.daily
+            .map(function (day, idx) {
+              var info = weatherInfo(day.code);
+              var isSelected = idx === state.selectedDayIndex;
+              var rowBg = isSelected
+                ? 'bg-sky-50/90 dark:bg-sky-950/40'
+                : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40';
+
+              return (
+                '<tr data-day-index="' + idx + '" tabindex="0" class="daily-row cursor-pointer transition-colors ' + rowBg + '">' +
+                  '<td class="py-3 px-4 font-medium text-slate-900 dark:text-white whitespace-nowrap">' +
+                    formatDayLabel(day.date, idx) +
+                    '<span class="block text-[11px] font-normal font-mono text-slate-500 dark:text-slate-400 tabular-nums">' + day.date.slice(5).split('-').reverse().join('.') + '</span>' +
+                  '</td>' +
+                  '<td class="py-3 px-4">' +
+                    '<div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">' +
+                      '<span class="text-slate-500 dark:text-slate-400 shrink-0">' + getWeatherSvg(info.kind, 'w-4 h-4') + '</span>' +
+                      '<span class="text-xs sm:text-sm">' + info.label + '</span>' +
+                    '</div>' +
+                  '</td>' +
+                  '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap">' +
+                    '<span class="text-slate-500 dark:text-slate-400">' + fmtNum(day.tempMin.avg, 0) + '°</span>' +
+                    '<span class="mx-1 text-slate-300 dark:text-slate-600">/</span>' +
+                    '<span class="font-semibold text-slate-900 dark:text-white">' + fmtNum(day.tempMax.avg, 0) + '°C</span>' +
+                  '</td>' +
+                  '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">' +
+                    fmtNum(day.precipSum.avg, 1) + ' mm' +
+                    (isFiniteNum(day.precipProbMax.avg) ? ' <span class="text-[11px] text-slate-500">(' + Math.round(day.precipProbMax.avg) + '%)</span>' : '') +
+                  '</td>' +
+                  '<td class="py-3 px-4 text-right font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">' +
+                    fmtNum(day.windMax.avg, 0) + ' km/h' +
+                  '</td>' +
+                  '<td class="py-3 px-4 text-right text-xs font-medium whitespace-nowrap ' + day.confidence.textColor + '">' +
+                    day.confidence.shortLabel +
+                  '</td>' +
+                '</tr>'
+              );
+            })
+            .join('');
+
+          document.querySelectorAll('.daily-row').forEach(function (row) {
+            row.addEventListener('click', function () {
+              state.selectedDayIndex = Number(row.getAttribute('data-day-index'));
+              renderDailyForecast();
+              renderSelectedDayDetail();
+            });
+            row.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                state.selectedDayIndex = Number(row.getAttribute('data-day-index'));
+                renderDailyForecast();
+                renderSelectedDayDetail();
+              }
+            });
+          });
+
+          renderSelectedDayDetail();
+        }
+
+        function renderSelectedDayDetail() {
+          var c = state.consensus;
+          if (!c || !c.daily[state.selectedDayIndex]) return;
+
+          var day = c.daily[state.selectedDayIndex];
+          var dObj = new Date(day.date + 'T12:00:00');
+          el.selectedDayTitle.textContent =
+            formatDayLabel(day.date, state.selectedDayIndex) + ' (' +
+            dObj.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ')';
+
+          el.selectedDayConfidence.textContent = day.confidence.shortLabel;
+          el.selectedDayConfidence.className = 'text-xs font-medium ' + day.confidence.textColor;
+
+          el.selectedDayModels.innerHTML = day.models
+            .map(function (m) {
+              if (!m.ok) {
+                return (
+                  '<div class="py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0 text-slate-400">' +
+                    '<span class="font-medium">' + m.model.shortName + '</span>: Nicht verfügbar' +
+                  '</div>'
+                );
+              }
+              var info = weatherInfo(m.code);
+              var color = isDark() ? m.model.colorDark : m.model.colorLight;
+              return (
+                '<div class="py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0 space-y-1">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="flex items-center gap-2 font-medium text-slate-900 dark:text-white">' +
+                      '<span class="w-2 h-2 rounded-xs shrink-0" style="background:' + color + '"></span>' +
+                      '<span>' + m.model.shortName + '</span>' +
+                    '</div>' +
+                    '<span class="text-slate-500 dark:text-slate-400">' + info.label + '</span>' +
+                  '</div>' +
+                  '<div class="flex items-center justify-between gap-2 font-mono tabular-nums text-slate-600 dark:text-slate-300">' +
+                    '<span>Temp: ' + fmtNum(m.tMin, 0) + '° / ' + fmtNum(m.tMax, 0) + '°C</span>' +
+                    '<span>Regen: ' + fmtNum(m.pSum, 1) + ' mm</span>' +
+                    '<span>Wind: ' + fmtNum(m.wMax, 0) + ' km/h</span>' +
+                  '</div>' +
+                '</div>'
+              );
+            })
+            .join('');
+        }
+
+        // =====================================================================
+        // 6. INTERAKTIVES 24H MULTI-MODELL SVG-DIAGRAMM
+        // =====================================================================
+        function renderChart() {
+          var c = state.consensus;
+          if (!c || !c.hourly.length) {
+            el.chartContainer.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-400">Keine Stundendaten verfügbar.</div>';
+            return;
+          }
+
+          var dark = isDark();
+          var metric = state.chartMetric;
+          var unit = metric === 'temp' ? '°C' : metric === 'precip' ? 'mm' : 'km/h';
+          var consensusColor = dark ? '#f8fafc' : '#0f172a';
+          var bandColor = dark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.12)';
+          var gridColor = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.25)';
+          var axisTextColor = dark ? '#94a3b8' : '#64748b';
+
+          // Legende aufbauen
+          var legendHtml =
+            '<span class="inline-flex items-center gap-2 font-medium text-slate-900 dark:text-white">' +
+              '<span class="w-4 h-0.5 inline-block" style="background:' + consensusColor + '"></span>Konsens' +
+            '</span>';
+          state.modelResults.forEach(function (r) {
+            if (!r.ok) return;
+            var col = dark ? r.model.colorDark : r.model.colorLight;
+            legendHtml +=
+              '<span class="inline-flex items-center gap-2">' +
+                '<span class="w-4 h-0.5 inline-block" style="background:' + col + '; opacity: 0.85"></span>' +
+                r.model.shortName +
+              '</span>';
+          });
+          el.chartLegend.innerHTML = legendHtml;
+
+          var width = 880;
+          var height = 250;
+          var pad = { top: 18, right: 18, bottom: 28, left: 46 };
+          var plotW = width - pad.left - pad.right;
+          var plotH = height - pad.top - pad.bottom;
+
+          var hours = c.hourly;
+          var allVals = [];
+          hours.forEach(function (h) {
+            var stat = h[metric];
+            if (isFiniteNum(stat.min)) allVals.push(stat.min);
+            if (isFiniteNum(stat.max)) allVals.push(stat.max);
+            if (isFiniteNum(stat.avg)) allVals.push(stat.avg);
+          });
+
+          if (!allVals.length) {
+            el.chartContainer.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-400">Für diese Metrik liegen keine Werte vor.</div>';
+            return;
+          }
+
+          var minVal = Math.min.apply(null, allVals);
+          var maxVal = Math.max.apply(null, allVals);
+          if (metric !== 'temp') minVal = Math.min(0, minVal);
+          var range = maxVal - minVal;
+          if (range < 1) {
+            minVal -= 1;
+            maxVal += 1;
+          } else {
+            minVal -= range * 0.1;
+            maxVal += range * 0.12;
+            if (metric !== 'temp' && minVal < 0) minVal = 0;
+          }
+
+          function xPos(i) {
+            if (hours.length <= 1) return pad.left;
+            return pad.left + (i / (hours.length - 1)) * plotW;
+          }
+          function yPos(val) {
+            return pad.top + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+          }
+
+          // Y-Achsen-Grid (4 Linien)
+          var gridSvg = '';
+          for (var g = 0; g <= 3; g++) {
+            var gv = minVal + ((maxVal - minVal) * g) / 3;
+            var gy = yPos(gv);
+            gridSvg +=
+              '<line x1="' + pad.left + '" y1="' + gy.toFixed(1) + '" x2="' + (width - pad.right) + '" y2="' + gy.toFixed(1) + '" stroke="' + gridColor + '" stroke-width="1" />' +
+              '<text x="' + (pad.left - 8) + '" y="' + (gy + 3.5).toFixed(1) + '" text-anchor="end" fill="' + axisTextColor + '" font-size="11" font-family="JetBrains Mono, monospace">' +
+                gv.toFixed(metric === 'precip' ? 1 : 0) +
+              '</text>';
+          }
+
+          // X-Achse (alle 3 Stunden)
+          var xAxisSvg = '';
+          hours.forEach(function (h, i) {
+            if (i % 3 === 0 || i === hours.length - 1) {
+              xAxisSvg +=
+                '<text x="' + xPos(i).toFixed(1) + '" y="' + (height - 6) + '" text-anchor="middle" fill="' + axisTextColor + '" font-size="11" font-family="JetBrains Mono, monospace">' +
+                  h.label +
+                '</text>';
+            }
+          });
+
+          // Min/Max Streuungsband
+          var upperPts = [];
+          var lowerPts = [];
+          hours.forEach(function (h, i) {
+            if (isFiniteNum(h[metric].max) && isFiniteNum(h[metric].min)) {
+              upperPts.push(xPos(i).toFixed(1) + ',' + yPos(h[metric].max).toFixed(1));
+              lowerPts.unshift(xPos(i).toFixed(1) + ',' + yPos(h[metric].min).toFixed(1));
+            }
+          });
+          var bandSvg = upperPts.length > 1
+            ? '<polygon points="' + upperPts.concat(lowerPts).join(' ') + '" fill="' + bandColor + '" />'
+            : '';
+
+          // Einzelmodell-Linien
+          var modelLinesSvg = '';
+          state.modelResults.forEach(function (r) {
+            if (!r.ok) return;
+            var pts = [];
+            hours.forEach(function (h, i) {
+              var mv = h.models[r.model.id] ? h.models[r.model.id][metric] : null;
+              if (isFiniteNum(mv)) {
+                pts.push(xPos(i).toFixed(1) + ',' + yPos(mv).toFixed(1));
+              }
+            });
+            if (pts.length > 1) {
+              var col = dark ? r.model.colorDark : r.model.colorLight;
+              var dashAttr = r.model.dash ? ' stroke-dasharray="' + r.model.dash + '"' : '';
+              modelLinesSvg +=
+                '<polyline fill="none" stroke="' + col + '" stroke-width="1.6" stroke-opacity="0.75"' + dashAttr + ' points="' + pts.join(' ') + '" />';
+            }
+          });
+
+          // Konsens-Linie
+          var consPts = [];
+          hours.forEach(function (h, i) {
+            if (isFiniteNum(h[metric].avg)) {
+              consPts.push(xPos(i).toFixed(1) + ',' + yPos(h[metric].avg).toFixed(1));
+            }
+          });
+          var consLineSvg = consPts.length > 1
+            ? '<polyline fill="none" stroke="' + consensusColor + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="' + consPts.join(' ') + '" />'
+            : '';
+
+          // Hover-Linie & unsichtbare Fang-Spalten
+          var hoverLineSvg = '';
+          if (state.hoverHourIndex !== null && hours[state.hoverHourIndex]) {
+            var hx = xPos(state.hoverHourIndex);
+            var hAvg = hours[state.hoverHourIndex][metric].avg;
+            hoverLineSvg += '<line x1="' + hx.toFixed(1) + '" y1="' + pad.top + '" x2="' + hx.toFixed(1) + '" y2="' + (height - pad.bottom) + '" stroke="' + axisTextColor + '" stroke-width="1" stroke-dasharray="3 3" />';
+            if (isFiniteNum(hAvg)) {
+              hoverLineSvg += '<circle cx="' + hx.toFixed(1) + '" cy="' + yPos(hAvg).toFixed(1) + '" r="4.5" fill="' + consensusColor + '" />';
+            }
+          }
+
+          var hitZonesSvg = hours.map(function (h, i) {
+            var segW = plotW / Math.max(1, hours.length - 1);
+            var rx = Math.max(pad.left, xPos(i) - segW / 2);
+            return '<rect class="chart-hit" data-hour-idx="' + i + '" x="' + rx.toFixed(1) + '" y="' + pad.top + '" width="' + segW.toFixed(1) + '" height="' + plotH + '" fill="transparent" />';
+          }).join('');
+
+          el.chartContainer.innerHTML =
+            '<svg viewBox="0 0 ' + width + ' ' + height + '" preserveAspectRatio="none" class="w-full h-full overflow-visible" role="img" aria-label="24-Stunden Modellvergleich">' +
+              gridSvg +
+              xAxisSvg +
+              bandSvg +
+              modelLinesSvg +
+              consLineSvg +
+              hoverLineSvg +
+              hitZonesSvg +
+            '</svg>';
+
+          // Interaktive Hover/Touch-Events auf den Spalten
+          el.chartContainer.querySelectorAll('.chart-hit').forEach(function (rect) {
+            rect.addEventListener('mouseenter', function () {
+              showChartTooltip(Number(rect.getAttribute('data-hour-idx')), unit);
+            });
+            rect.addEventListener('click', function () {
+              showChartTooltip(Number(rect.getAttribute('data-hour-idx')), unit);
+            });
+          });
+          el.chartContainer.onmouseleave = function () {
+            state.hoverHourIndex = null;
+            el.chartTooltip.classList.add('hidden');
+            renderChart();
+          };
+        }
+
+        function showChartTooltip(idx, unit) {
+          var c = state.consensus;
+          if (!c || !c.hourly[idx]) return;
+          if (state.hoverHourIndex !== idx) {
+            state.hoverHourIndex = idx;
+            renderChart();
+          }
+          var h = c.hourly[idx];
+          var metric = state.chartMetric;
+          var decimals = metric === 'precip' ? 1 : metric === 'temp' ? 1 : 0;
+
+          var lines = state.modelResults
+            .filter(function (r) { return r.ok; })
+            .map(function (r) {
+              var mv = h.models[r.model.id] ? h.models[r.model.id][metric] : null;
+              var col = isDark() ? r.model.colorDark : r.model.colorLight;
+              return (
+                '<div class="flex items-center justify-between gap-4">' +
+                  '<span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">' +
+                    '<span class="w-2 h-2 rounded-xs" style="background:' + col + '"></span>' +
+                    r.model.shortName +
+                  '</span>' +
+                  '<span class="font-mono tabular-nums text-slate-900 dark:text-white">' + fmtNum(mv, decimals) + ' ' + unit + '</span>' +
+                '</div>'
+              );
+            })
+            .join('');
+
+          el.chartTooltip.innerHTML =
+            '<div class="font-mono font-semibold text-slate-900 dark:text-white pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">' +
+              '<span>' + h.label + ' Uhr</span>' +
+              '<span class="text-sky-700 dark:text-sky-400">Konsens: ' + fmtNum(h[metric].avg, decimals) + ' ' + unit + '</span>' +
+            '</div>' +
+            '<div class="space-y-1">' + lines + '</div>';
+          el.chartTooltip.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // 7. LOKALE SMART-AUSWERTUNG & GOOGLE GEMINI 2.5 FLASH INTEGRATION
+        // =====================================================================
+        function findBestWeatherWindow(hourly) {
+          if (!hourly || !hourly.length) return null;
+          // Suche zusammenhängenden Zeitraum (mind. 3 Stunden) tagsüber oder insgesamt mit geringstem Regen + moderatem Wind
+          var bestScore = Infinity;
+          var bestStart = 0;
+          var bestLen = Math.min(3, hourly.length);
+
+          for (var i = 0; i <= hourly.length - bestLen; i++) {
+            var windowSlice = hourly.slice(i, i + bestLen);
+            var avgPrecip = windowSlice.reduce(function (s, h) { return s + (h.precip.avg || 0); }, 0) / bestLen;
+            var avgProb = windowSlice.reduce(function (s, h) { return s + (h.precipProb.avg || 0); }, 0) / bestLen;
+            var avgWind = windowSlice.reduce(function (s, h) { return s + (h.wind.avg || 0); }, 0) / bestLen;
+            var avgTemp = windowSlice.reduce(function (s, h) { return s + (h.temp.avg || 15); }, 0) / bestLen;
+            var hourNum = Number(windowSlice[0].label.slice(0, 2));
+            var nightPenalty = (hourNum >= 22 || hourNum < 6) ? 18 : 0;
+            var score = avgPrecip * 40 + avgProb * 0.4 + avgWind * 0.3 + Math.abs(avgTemp - 18) * 0.25 + nightPenalty;
+            if (score < bestScore) {
+              bestScore = score;
+              bestStart = i;
+            }
+          }
+          var startHour = hourly[bestStart];
+          var endHour = hourly[Math.min(bestStart + bestLen, hourly.length - 1)];
+          var maxRain = Math.max.apply(null, hourly.slice(bestStart, bestStart + bestLen).map(function (h) { return h.precip.avg || 0; }));
+          var avgTempWin = hourly.slice(bestStart, bestStart + bestLen).reduce(function (s, h) { return s + (h.temp.avg || 0); }, 0) / bestLen;
+
+          return {
+            from: startHour.label,
+            to: endHour.label,
+            maxRain: maxRain,
+            avgTemp: avgTempWin,
+          };
+        }
+
+        function buildLocalAnalysis(questionText) {
+          var c = state.consensus;
+          if (!c) return ['Aktuell liegen keine Wetterdaten für eine Auswertung vor.'];
+
+          var cur = c.current;
+          var byModel = c.currentByModel;
+          var sortedTemp = byModel.slice().sort(function (a, b) { return (b.temp || 0) - (a.temp || 0); });
+          var sortedRain = byModel.slice().sort(function (a, b) { return (b.precip24h || 0) - (a.precip24h || 0); });
+          var sortedWind = byModel.slice().sort(function (a, b) { return (b.wind || 0) - (a.wind || 0); });
+          var win = findBestWeatherWindow(c.hourly);
+
+          var q = (questionText || '').toLowerCase();
+          var paragraphs = [];
+
+          // Spezifische Beantwortung je nach Frage, ansonsten komplettes Tagesbriefing
+          if (q && (q.indexOf('regen') !== -1 || q.indexOf('niederschlag') !== -1 || q.indexOf('nass') !== -1)) {
+            var wettest = sortedRain[0];
+            var driest = sortedRain[sortedRain.length - 1];
+            paragraphs.push(
+              'Niederschlags-Check für ' + state.location.name + ': Im gewichteten Konsens fallen in den nächsten 24 Stunden ' +
+              fmtNum(cur.precip24h.avg, 1) + ' mm Niederschlag (Risiko bis ' + (isFiniteNum(cur.precipProb.avg) ? Math.round(cur.precipProb.avg) + ' %' : 'k. A.') + ').'
+            );
+            paragraphs.push(
+              'Modell-Vergleich: ' + wettest.model.shortName + ' rechnet mit der höchsten Menge (' + fmtNum(wettest.precip24h, 1) + ' mm), während ' +
+              driest.model.shortName + ' am trockensten bleibt (' + fmtNum(driest.precip24h, 1) + ' mm). ' +
+              (cur.precip24h.spread <= 1.5
+                ? 'Alle aktiven Modelle sind sich beim Regen sehr einig, wodurch der Konsens als verlässlich gilt.'
+                : 'Aufgrund der Spannweite von ' + fmtNum(cur.precip24h.spread, 1) + ' mm ist lokal erhöhte Unsicherheit vorhanden — besonders ICON und ECMWF sind in Mitteleuropa bei Schauern oft präziser aufgelöst als GFS.')
+            );
+            if (win) {
+              paragraphs.push(
+                'Trockenstes Fenster: Zwischen ' + win.from + ' und ' + win.to + ' Uhr (max. ' + fmtNum(win.maxRain, 1) + ' mm/h bei rund ' + fmtNum(win.avgTemp, 1) + ' °C).'
+              );
+            }
+          } else if (q && (q.indexOf('fenster') !== -1 || q.indexOf('wann') !== -1 || q.indexOf('draußen') !== -1 || q.indexOf('sport') !== -1 || q.indexOf('beste') !== -1)) {
+            if (win) {
+              paragraphs.push(
+                'Bestes Wetterfenster für ' + state.location.name + ': Nach dem Modell-Konsens bietet das Zeitfenster zwischen ' +
+                win.from + ' und ' + win.to + ' Uhr die günstigsten Bedingungen (durchschnittlich ' + fmtNum(win.avgTemp, 1) +
+                ' °C und maximal ' + fmtNum(win.maxRain, 1) + ' mm/h Niederschlag).'
+              );
+            }
+            paragraphs.push(
+              'Aktuelle Modell-Einigkeit: ' + cur.confidence.label + ' (Temperaturspanne ' + fmtNum(cur.temp.spread, 1) +
+              ' °C, Windspanne ' + fmtNum(cur.wind.spread, 0) + ' km/h über ' + c.activeCount + ' Modelle).'
+            );
+          } else if (q && (q.indexOf('7 tag') !== -1 || q.indexOf('woche') !== -1 || q.indexOf('einigkeit') !== -1 || q.indexOf('trend') !== -1)) {
+            var highDays = c.daily.filter(function (d) { return d.confidence.level === 'high'; }).length;
+            var lowDays = c.daily.filter(function (d) { return d.confidence.level === 'low'; });
+            var firstLow = lowDays.length ? formatDayLabel(lowDays[0].date, c.daily.indexOf(lowDays[0])) : null;
+            paragraphs.push(
+              '7-Tage-Einigkeitsanalyse für ' + state.location.name + ': An ' + highDays + ' von ' + c.daily.length +
+              ' Tagen zeigen ECMWF, ICON und GFS eine hohe Übereinstimmung.'
+            );
+            paragraphs.push(
+              firstLow
+                ? 'Ab ' + firstLow + ' laufen die Modelle spürbarer auseinander — dort empfiehlt sich ein erneuter Check vor der Planung.'
+                : 'In den kommenden 7 Tagen bleibt die Modellstreuung insgesamt moderat bis gering, ohne abrupte Modell-Widersprüche.'
+            );
+          } else {
+            // Vollständiges Tagesbriefing
+            var warmest = sortedTemp[0];
+            var coolest = sortedTemp[sortedTemp.length - 1];
+            var wettestB = sortedRain[0];
+            var windiest = sortedWind[0];
+
+            paragraphs.push(
+              'Tagesbriefing für ' + state.location.name + ' (' + c.activeCount + ' aktive Modelle): Der Konsens erwartet aktuell ' +
+              fmtNum(cur.temp.avg, 1) + ' °C (gefühlt ' + fmtNum(cur.apparent.avg, 1) + ' °C) bei ' +
+              weatherInfo(cur.code).label.toLowerCase() + ' und ' + fmtNum(cur.wind.avg, 0) + ' km/h Wind. Die Gesamteinigkeit wird als „' +
+              cur.confidence.label + '“ bewertet.'
+            );
+            paragraphs.push(
+              'Modell-Abweichungen: Bei der Temperatur liegt ' + warmest.model.shortName + ' am höchsten (' + fmtNum(warmest.temp, 1) +
+              ' °C) und ' + coolest.model.shortName + ' am niedrigsten (' + fmtNum(coolest.temp, 1) +
+              ' °C, Spannweite ' + fmtNum(cur.temp.spread, 1) + ' °C). Beim 24h-Niederschlag reicht die Spanne bis zu ' +
+              fmtNum(wettestB.precip24h, 1) + ' mm (' + wettestB.model.shortName + '), während beim Wind ' +
+              windiest.model.shortName + ' mit ' + fmtNum(windiest.wind, 0) + ' km/h den höchsten Wert meldet.'
+            );
+            if (win) {
+              paragraphs.push(
+                'Empfohlenes Zeitfenster (24h): Zwischen ' + win.from + ' und ' + win.to + ' Uhr zeigen die Modelle die stabilste Phase (ca. ' +
+                fmtNum(win.avgTemp, 1) + ' °C, max. ' + fmtNum(win.maxRain, 1) + ' mm/h).'
+              );
+            }
+          }
+
+          return paragraphs;
+        }
+
+        function buildGeminiPromptPayload(questionText) {
+          var c = state.consensus;
+          var summary = {
+            standort: state.location,
+            zeitpunkt: new Date().toISOString(),
+            aktive_modelle: state.modelResults.map(function (r) {
+              return { id: r.model.id, name: r.model.fullName, aktiv: r.ok, fehler: r.error };
+            }),
+            konsens_aktuell: {
+              temperatur_c: Number((c.current.temp.avg || 0).toFixed(1)),
+              temperatur_median_c: Number((c.current.temp.median || 0).toFixed(1)),
+              temperatur_spanne_c: Number((c.current.temp.spread || 0).toFixed(1)),
+              gefuehlt_c: Number((c.current.apparent.avg || 0).toFixed(1)),
+              niederschlag_24h_mm: Number((c.current.precip24h.avg || 0).toFixed(1)),
+              niederschlag_24h_spanne_mm: Number((c.current.precip24h.spread || 0).toFixed(1)),
+              regenwahrscheinlichkeit_pct: c.current.precipProb.avg !== null ? Math.round(c.current.precipProb.avg) : null,
+              wind_kmh: Math.round(c.current.wind.avg || 0),
+              wind_spanne_kmh: Math.round(c.current.wind.spread || 0),
+              konfidenz: c.current.confidence.label,
+            },
+            modelle_aktuell_und_abweichungen: c.currentByModel.map(function (m) {
+              return {
+                modell: m.model.shortName,
+                gewicht: m.model.weight,
+                temp_c: m.temp,
+                delta_temp_vs_konsens: m.temp !== null && c.current.temp.avg !== null ? Number((m.temp - c.current.temp.avg).toFixed(1)) : null,
+                niederschlag_24h_mm: m.precip24h !== null ? Number(m.precip24h.toFixed(1)) : null,
+                regenrisiko_pct: m.precipProb,
+                wind_kmh: m.wind,
+                wetter: weatherInfo(m.code).label,
+              };
+            }),
+            stundenverlauf_24h_kompakt: c.hourly.filter(function (_, idx) { return idx % 2 === 0; }).map(function (h) {
+              return {
+                uhrzeit: h.label,
+                temp_konsens: h.temp.avg !== null ? Number(h.temp.avg.toFixed(1)) : null,
+                temp_spanne: h.temp.spread !== null ? Number(h.temp.spread.toFixed(1)) : null,
+                regen_konsens_mm: h.precip.avg !== null ? Number(h.precip.avg.toFixed(1)) : null,
+                regen_prob_pct: h.precipProb.avg !== null ? Math.round(h.precipProb.avg) : null,
+                wind_konsens_kmh: h.wind.avg !== null ? Math.round(h.wind.avg) : null,
+              };
+            }),
+            wochentrend_7_tage: c.daily.map(function (d) {
+              return {
+                datum: d.date,
+                min_c: d.tempMin.avg !== null ? Number(d.tempMin.avg.toFixed(1)) : null,
+                max_c: d.tempMax.avg !== null ? Number(d.tempMax.avg.toFixed(1)) : null,
+                regen_summe_mm: d.precipSum.avg !== null ? Number(d.precipSum.avg.toFixed(1)) : null,
+                regen_spanne_mm: d.precipSum.spread !== null ? Number(d.precipSum.spread.toFixed(1)) : null,
+                einigkeit: d.confidence.shortLabel,
+              };
+            }),
+          };
+
+          var userPrompt = questionText && questionText.trim()
+            ? 'Frage des Nutzers: "' + questionText.trim() + '"'
+            : 'Erstelle ein prägnantes, hilfreiches Tagesbriefing und vergleiche die drei Wettermodelle (ECMWF, ICON, GFS) samt Abweichungen, Konfidenz und bestem Wetterfenster.';
+
+          return (
+            'Du bist ein präziser meteorologischer Analyst. Antworte auf Deutsch in maximal 3 bis 4 klaren, gut lesbaren Absätzen ohne Markdown-Überschriften (#) oder übertriebene Aufzählungen. Nenne konkrete Zahlen und Modellnamen (ECMWF, ICON, GFS) ausschließlich aus den folgenden echten Mess- und Modelldaten.\n\n' +
+            userPrompt +
+            '\n\nEchte Vergleichsdaten (JSON):\n' +
+            JSON.stringify(summary)
+          );
+        }
+
+        function renderAiParagraphs(paragraphs, sourceLabel) {
+          el.aiOutputSource.textContent = sourceLabel;
+          el.aiOutputTime.textContent = new Date().toLocaleTimeString('de-AT', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          });
+          el.aiOutputBody.innerHTML = '';
+          paragraphs.forEach(function (text) {
+            if (!text || !text.trim()) return;
+            var p = document.createElement('p');
+            p.textContent = text.trim();
+            el.aiOutputBody.appendChild(p);
+          });
+        }
+
+        function runAiAnalysis(questionText) {
+          if (!state.consensus) return;
+          var apiKey = (el.geminiKeyInput.value || '').trim();
+
+          if (!apiKey) {
+            var localParagraphs = buildLocalAnalysis(questionText);
+            renderAiParagraphs(localParagraphs, 'Lokale Modell-Auswertung (ohne API-Key)');
+            return;
+          }
+
+          state.isAiLoading = true;
+          el.aiBriefingBtn.disabled = true;
+          el.aiAskBtn.disabled = true;
+          el.aiOutputSource.textContent = 'Gemini 2.5 Flash analysiert Modelldaten…';
+          el.aiOutputBody.innerHTML = '<p class="text-slate-500 dark:text-slate-400">Vergleichsdaten werden an Google Gemini (gemini-2.5-flash) gesendet…</p>';
+
+          var prompt = buildGeminiPromptPayload(questionText);
+
+          fetch(
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' +
+              encodeURIComponent(apiKey),
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              }),
+            }
+          )
+            .then(function (res) {
+              return res.json().then(function (data) {
+                if (!res.ok) {
+                  var msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
+                  throw new Error(msg);
+                }
+                return data;
+              });
+            })
+            .then(function (data) {
+              var text =
+                data &&
+                data.candidates &&
+                data.candidates[0] &&
+                data.candidates[0].content &&
+                data.candidates[0].content.parts
+                  ? data.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('')
+                  : '';
+
+              if (!text.trim()) {
+                throw new Error('Leere Antwort von Gemini erhalten.');
+              }
+
+              // Sauber in Absätze zerlegen, Markdown-Sterne bereinigen für ruhige Typografie
+              var cleanLines = text
+                .replace(/\*\*(.*?)\*\*/g, '$1')
+                .split(/\n{2,}/)
+                .map(function (line) { return line.trim(); })
+                .filter(Boolean);
+
+              renderAiParagraphs(cleanLines, 'Google Gemini API (gemini-2.5-flash)');
+            })
+            .catch(function (err) {
+              var fallback = buildLocalAnalysis(questionText);
+              fallback.unshift('Hinweis zur Gemini API (' + (err.message || 'Fehler') + '): Stattdessen wird die lokale Auswertung angezeigt.');
+              renderAiParagraphs(fallback, 'Lokaler Fallback nach API-Fehler');
+            })
+            .finally(function () {
+              state.isAiLoading = false;
+              el.aiBriefingBtn.disabled = false;
+              el.aiAskBtn.disabled = false;
+            });
+        }
+
+        // =====================================================================
+        // 8. ORTSSUCHE (OPEN-METEO GEOCODING API)
+        // =====================================================================
+        var searchTimeout = null;
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function performGeocodeSearch(query) {
+          if (!query || query.trim().length < 2) {
+            el.searchResults.classList.add('hidden');
+            el.searchResults.innerHTML = '';
+            return;
+          }
+          var url =
+            'https://geocoding-api.open-meteo.com/v1/search?name=' +
+            encodeURIComponent(query.trim()) +
+            '&count=6&language=de&format=json';
+
+          fetch(url)
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              var items = (data && data.results) || [];
+              if (!items.length) {
+                el.searchResults.innerHTML =
+                  '<li class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">Kein passender Ort gefunden.</li>';
+                el.searchResults.classList.remove('hidden');
+                return;
+              }
+              el.searchResults.innerHTML = items
+                .map(function (item, i) {
+                  var sub = [item.admin1, item.country].filter(Boolean).join(' · ');
+                  return (
+                    '<li role="option">' +
+                      '<button type="button" data-idx="' + i + '" class="geo-choice w-full text-left px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between gap-3 cursor-pointer">' +
+                        '<div class="min-w-0">' +
+                          '<div class="text-sm font-medium text-slate-900 dark:text-white truncate">' + escapeHtml(item.name) + '</div>' +
+                          '<div class="text-xs text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(sub) + '</div>' +
+                        '</div>' +
+                        '<span class="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">' +
+                          item.latitude.toFixed(2) + ', ' + item.longitude.toFixed(2) +
+                        '</span>' +
+                      '</button>' +
+                    '</li>'
+                  );
+                })
+                .join('');
+              el.searchResults.classList.remove('hidden');
+
+              el.searchResults.querySelectorAll('.geo-choice').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  var picked = items[Number(btn.getAttribute('data-idx'))];
+                  state.location = {
+                    name: picked.name,
+                    region: picked.admin1 || '',
+                    country: picked.country || '',
+                    latitude: picked.latitude,
+                    longitude: picked.longitude,
+                  };
+                  el.citySearch.value = '';
+                  el.searchResults.classList.add('hidden');
+                  loadWeatherData();
+                });
+              });
+            })
+            .catch(function () {
+              el.searchResults.innerHTML =
+                '<li class="px-4 py-3 text-xs text-rose-600 dark:text-rose-400">Ortssuche fehlgeschlagen.</li>';
+              el.searchResults.classList.remove('hidden');
+            });
+        }
+
+        // =====================================================================
+        // 9. HAUPT-DATENLADUNG & EVENT-LISTENER
+        // =====================================================================
+        function loadWeatherData() {
+          if (state.isLoading) return;
+          setLoadingState(true);
+          state.selectedDayIndex = 0;
+
+          Promise.all(
+            MODELS.map(function (m) {
+              return fetchSingleModel(m, state.location.latitude, state.location.longitude);
+            })
+          )
+            .then(function (results) {
+              state.modelResults = results;
+              state.consensus = buildConsensus(results);
+              state.lastUpdated = new Date();
+
+              renderHeaderMeta();
+              renderKpis();
+              renderChart();
+              renderModelComparison();
+              renderDailyForecast();
+
+              if (state.consensus) {
+                renderAiParagraphs(
+                  buildLocalAnalysis(''),
+                  el.geminiKeyInput.value.trim()
+                    ? 'Lokale Erstauswertung (für Gemini-Antwort Button oben klicken)'
+                    : 'Lokale Modell-Auswertung (ohne API-Key)'
+                );
+              }
+            })
+            .finally(function () {
+              setLoadingState(false);
+            });
+        }
+
+        function syncThemeButton() {
+          el.themeLabel.textContent = isDark() ? 'Light Mode' : 'Dark Mode';
+        }
+
+        function syncApiKeyUi() {
+          var hasKey = Boolean((el.geminiKeyInput.value || '').trim());
+          if (hasKey) {
+            el.clearKeyBtn.classList.remove('hidden');
+            el.aiModeIndicator.textContent = 'Gemini 2.5 Flash bereit';
+            el.aiModeIndicator.className = 'text-xs font-medium text-emerald-700 dark:text-emerald-400';
+          } else {
+            el.clearKeyBtn.classList.add('hidden');
+            el.aiModeIndicator.textContent = 'Lokale Auswertung aktiv';
+            el.aiModeIndicator.className = 'text-xs font-medium text-slate-500 dark:text-slate-400';
+          }
+        }
+
+        // Initialisierung API-Key aus localStorage
+        try {
+          var savedKey = localStorage.getItem(STORAGE_KEY_GEMINI);
+          if (savedKey) el.geminiKeyInput.value = savedKey;
+        } catch (e) {}
+        syncThemeButton();
+        syncApiKeyUi();
+
+        // Events
+        el.themeToggle.addEventListener('click', function () {
+          var nextDark = !isDark();
+          document.documentElement.classList.toggle('dark', nextDark);
+          try { localStorage.setItem(STORAGE_KEY_THEME, nextDark ? 'dark' : 'light'); } catch (e) {}
+          syncThemeButton();
+          if (state.consensus) {
+            renderChart();
+            renderModelComparison();
+            renderSelectedDayDetail();
+          }
+        });
+
+        el.refreshBtn.addEventListener('click', function () {
+          loadWeatherData();
+        });
+
+        el.resetGrazBtn.addEventListener('click', function () {
+          state.location = Object.assign({}, DEFAULT_LOCATION);
+          el.citySearch.value = '';
+          el.searchResults.classList.add('hidden');
+          loadWeatherData();
+        });
+
+        el.citySearch.addEventListener('input', function () {
+          clearTimeout(searchTimeout);
+          var q = el.citySearch.value;
+          searchTimeout = setTimeout(function () {
+            performGeocodeSearch(q);
+          }, 280);
+        });
+
+        el.citySearch.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            el.searchResults.classList.add('hidden');
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            var firstChoice = el.searchResults.querySelector('.geo-choice');
+            if (firstChoice) {
+              firstChoice.click();
+            } else {
+              performGeocodeSearch(el.citySearch.value);
+            }
+          }
+        });
+
+        document.addEventListener('click', function (e) {
+          if (!el.citySearch.contains(e.target) && !el.searchResults.contains(e.target)) {
+            el.searchResults.classList.add('hidden');
+          }
+        });
+
+        el.chartTabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            state.chartMetric = tab.getAttribute('data-chart-metric');
+            el.chartTabs.forEach(function (t) {
+              var active = t === tab;
+              t.setAttribute('aria-selected', active ? 'true' : 'false');
+              t.className = active
+                ? 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                : 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+            });
+            state.hoverHourIndex = null;
+            el.chartTooltip.classList.add('hidden');
+            renderChart();
+          });
+        });
+
+        el.geminiKeyInput.addEventListener('input', function () {
+          try {
+            var val = el.geminiKeyInput.value.trim();
+            if (val) {
+              localStorage.setItem(STORAGE_KEY_GEMINI, val);
+            } else {
+              localStorage.removeItem(STORAGE_KEY_GEMINI);
+            }
+          } catch (e) {}
+          syncApiKeyUi();
+        });
+
+        el.toggleKeyVis.addEventListener('click', function () {
+          var isPw = el.geminiKeyInput.type === 'password';
+          el.geminiKeyInput.type = isPw ? 'text' : 'password';
+          el.toggleKeyVis.textContent = isPw ? 'Verbergen' : 'Zeigen';
+        });
+
+        el.clearKeyBtn.addEventListener('click', function () {
+          el.geminiKeyInput.value = '';
+          try { localStorage.removeItem(STORAGE_KEY_GEMINI); } catch (e) {}
+          syncApiKeyUi();
+          if (state.consensus) {
+            renderAiParagraphs(buildLocalAnalysis(''), 'Lokale Modell-Auswertung (ohne API-Key)');
+          }
+        });
+
+        el.aiBriefingBtn.addEventListener('click', function () {
+          runAiAnalysis('');
+        });
+
+        el.aiQuestionForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          runAiAnalysis(el.aiQuestionInput.value);
+        });
+
+        el.aiPresetBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var q = btn.textContent.trim();
+            el.aiQuestionInput.value = q;
+            runAiAnalysis(q);
+          });
+        });
+
+        // Start: Daten für Graz laden
+        loadWeatherData();
+      })();
+    </script>
+  </body>
+</html>

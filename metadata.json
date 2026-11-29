@@ -1,0 +1,6 @@
+{
+  "name": "WetterKonsens — Multi-Modell Wetter-Dashboard",
+  "description": "Persönliches Multi-Modell-Wetter-Dashboard mit Echtzeitdaten von ECMWF, ICON und GFS, automatischer Konsens-Engine und AI-Wetter-Analyst.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
