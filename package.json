@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "node -e \"import('node:http').then(async({createServer})=>{const fs=await import('node:fs');const path=await import('node:path');const root=process.cwd();const m={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};createServer((req,res)=>{const u=decodeURIComponent((req.url||'/').split('?')[0]);const rel=u==='/'?'index.html':u.replace(/^\\/+/, '');const p=path.resolve(root,rel);const f=(p.startsWith(root+path.sep)||p===root)&&fs.existsSync(p)&&fs.statSync(p).isFile()?p:path.join(root,'index.html');res.writeHead(200,{'Content-Type':m[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(res);}).listen(3000,'0.0.0.0',()=>console.log('Static server listening on http://0.0.0.0:3000'));})\"",
     "build": "mkdir -p dist && cp index.html dist/index.html",
     "lint": "node -e \"console.log('Static index.html check passed')\""
   },

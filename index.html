@@ -16,6 +16,13 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
 
+    <!-- Inline Favicon SVG (eigenes WetterKonsens Logo) -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='9' fill='url(%23g)'/%3E%3Ccircle cx='14' cy='14' r='5' fill='%23fde047'/%3E%3Cpath d='M12 25h12.5a4.5 4.5 0 0 0 .5-8.97A5.5 5.5 0 0 0 14.3 15a4 4 0 0 0-2.3 10Z' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -66,15 +73,85 @@
         text-wrap: balance;
       }
 
+      /* Verfeinertes Glassmorphism für Light & Dark Mode */
       .glass-card {
-        background-color: rgba(255, 255, 255, 0.76);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        background: linear-gradient(150deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.68));
+        backdrop-filter: blur(22px) saturate(140%);
+        -webkit-backdrop-filter: blur(22px) saturate(140%);
+        box-shadow: 0 10px 34px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
       }
 
       .dark .glass-card {
-        background-color: rgba(15, 23, 42, 0.74);
+        background: linear-gradient(150deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.60));
+        box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
+
+      .glass-subcard {
+        background: rgba(255, 255, 255, 0.65);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+
+      .dark .glass-subcard {
+        background: rgba(2, 6, 23, 0.48);
+      }
+
+      /* Eigene Wetter-Animationen (angelehnt an minimalistisches Wetter-Design) */
+      @keyframes wk-spin-slow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes wk-float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes wk-float-delayed {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-3px); }
+      }
+      @keyframes wk-pulse-glow {
+        0%, 100% { opacity: 0.72; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.06); }
+      }
+      @keyframes wk-rain-drop {
+        0% { transform: translateY(-4px); opacity: 0; }
+        30% { opacity: 1; }
+        100% { transform: translateY(11px); opacity: 0; }
+      }
+      @keyframes wk-snow-fall {
+        0% { transform: translateY(-3px) translateX(0px); opacity: 0; }
+        25% { opacity: 1; }
+        50% { transform: translateY(5px) translateX(2.5px); }
+        100% { transform: translateY(12px) translateX(-2px); opacity: 0; }
+      }
+      @keyframes wk-flash {
+        0%, 88%, 94%, 100% { opacity: 0.25; }
+        90%, 92% { opacity: 1; }
+      }
+
+      .wk-spin-slow {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: wk-spin-slow 26s linear infinite;
+      }
+      .wk-float {
+        animation: wk-float 5.5s ease-in-out infinite;
+      }
+      .wk-float-delayed {
+        animation: wk-float-delayed 6.8s ease-in-out 1.4s infinite;
+      }
+      .wk-pulse-glow {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: wk-pulse-glow 4s ease-in-out infinite;
+      }
+      .wk-rain-1 { animation: wk-rain-drop 1.25s linear infinite; }
+      .wk-rain-2 { animation: wk-rain-drop 1.25s linear 0.4s infinite; }
+      .wk-rain-3 { animation: wk-rain-drop 1.25s linear 0.75s infinite; }
+      .wk-snow-1 { animation: wk-snow-fall 2.8s linear infinite; }
+      .wk-snow-2 { animation: wk-snow-fall 2.8s linear 0.9s infinite; }
+      .wk-snow-3 { animation: wk-snow-fall 2.8s linear 1.7s infinite; }
+      .wk-flash { animation: wk-flash 4.6s ease-in-out infinite; }
 
       .thin-scroll::-webkit-scrollbar {
         height: 6px;
@@ -98,33 +175,68 @@
     </style>
   </head>
 
-  <body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-500/20 selection:text-sky-900 dark:selection:text-sky-200 transition-colors duration-200 relative overflow-x-hidden">
-    <!-- Dezenter atmosphärischer Hintergrundverlauf für Glassmorphism-Tiefe -->
+  <body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-sky-500/20 selection:text-sky-900 dark:selection:text-sky-200 transition-colors duration-500 relative overflow-x-hidden">
+    <!-- Gemeinsame SVG-Verläufe für alle animierten Wettersymbole (keine doppelten IDs, kein display:none) -->
+    <svg aria-hidden="true" class="w-0 h-0 absolute pointer-events-none overflow-hidden">
+      <defs>
+        <linearGradient id="wk-sun-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fde047" />
+          <stop offset="100%" stop-color="#f59e0b" />
+        </linearGradient>
+        <linearGradient id="wk-moon-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef9c3" />
+          <stop offset="100%" stop-color="#cbd5e1" />
+        </linearGradient>
+        <linearGradient id="wk-cloud-front" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98" />
+          <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.92" />
+        </linearGradient>
+        <linearGradient id="wk-cloud-back" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.78" />
+        </linearGradient>
+        <linearGradient id="wk-rain-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8" />
+          <stop offset="100%" stop-color="#0284c7" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <!-- Dynamischer atmosphärischer Hintergrund-Layer (reagiert auf Wetter + Tag/Nacht + Dark/Light Mode) -->
+    <div id="bg-gradient" aria-hidden="true" class="fixed inset-0 -z-20 transition-all duration-1000 bg-gradient-to-br from-sky-100 via-slate-50 to-indigo-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900"></div>
+
+    <!-- Ambient Licht-Orbs & Sternenhimmel -->
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div class="absolute -top-40 left-1/4 w-[36rem] h-[36rem] rounded-full bg-sky-300/25 dark:bg-sky-700/15 blur-3xl"></div>
-      <div class="absolute top-64 -right-24 w-[28rem] h-[28rem] rounded-full bg-slate-300/35 dark:bg-indigo-900/15 blur-3xl"></div>
+      <div id="ambient-orb-1" class="absolute -top-32 -right-24 w-[32rem] h-[32rem] rounded-full bg-amber-300/25 dark:bg-sky-500/20 blur-3xl transition-all duration-1000"></div>
+      <div id="ambient-orb-2" class="absolute top-1/2 -left-32 w-[28rem] h-[28rem] rounded-full bg-sky-300/25 dark:bg-indigo-600/20 blur-3xl transition-all duration-1000"></div>
+      <div id="stars-layer" class="hidden absolute inset-0 opacity-0 dark:opacity-75 transition-opacity duration-1000"></div>
     </div>
 
-    <!-- Top Bar: Strikt 3 Zonen (Wortmarke | Navigation | Theme-Umschalter) -->
-    <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+    <!-- Top Bar: Strikt 3 Zonen (Eigenes Logo + Wortmarke | Navigation | Theme-Umschalter) -->
+    <header class="sticky top-0 z-30 border-b border-slate-200/70 dark:border-white/10 bg-white/75 dark:bg-slate-950/70 backdrop-blur-xl">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        <!-- Zone 1: Wortmarke -->
-        <a href="#top" class="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600 rounded-sm">
-          WetterKonsens
+        <!-- Zone 1: Eigenes Brand-Logo + Wortmarke -->
+        <a href="#top" class="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-600 rounded-md">
+          <svg class="w-8 h-8 shrink-0 drop-shadow-xs" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" class="fill-sky-600 dark:fill-sky-500" />
+            <circle cx="13.5" cy="13.5" r="5" fill="#fde047" />
+            <path d="M12.5 25.5h12.2a4.3 4.3 0 0 0 .45-8.57A5.3 5.3 0 0 0 14.8 15.8a3.85 3.85 0 0 0-2.3 9.7Z" fill="#ffffff" />
+          </svg>
+          <span>WetterKonsens</span>
         </a>
 
         <!-- Zone 2: Kompakte Navigationslinks -->
         <nav aria-label="Hauptnavigation" class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <a href="#hero-vorhersage" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+          <a href="#hero-vorhersage" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-sky-500/60">
             Überblick
           </a>
-          <a href="#vorhersagen" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+          <a href="#vorhersagen" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-sky-500/60">
             24h &amp; 7-Tage
           </a>
-          <a href="#stationen" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+          <a href="#stationen" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-sky-500/60">
             Stationen
           </a>
-          <a href="#ai-analyst" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600">
+          <a href="#ai-analyst" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-sky-500/60">
             AI-Analyst
           </a>
         </nav>
@@ -135,13 +247,13 @@
             id="theme-toggle"
             type="button"
             aria-label="Farbschema wechseln"
-            class="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+            class="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] text-xs font-medium rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >
-            <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-4 h-4 hidden dark:block text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
             </svg>
-            <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
             </svg>
             <span id="theme-label">Dark Mode</span>
@@ -150,28 +262,34 @@
       </div>
     </header>
 
-    <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+    <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
       <!-- =================================================================== -->
       <!-- 1. GANZ OBEN: HERO-HEADER & BESTE VORHERSAGE (5-QUELLEN-KONSENS)    -->
       <!-- =================================================================== -->
-      <section id="hero-vorhersage" aria-label="Aktuelle Vorhersage und 5-Modelle-Konsens" class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl p-5 sm:p-7 lg:p-8 shadow-sm space-y-6">
-        <!-- Obere Hero-Zeile: Links Datum/Uhrzeit/Ortswahl — Rechts großes dynamisches Wetter- & Tageszeit-Symbol -->
-        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6 border-b border-slate-200/80 dark:border-slate-800/80">
+      <section id="hero-vorhersage" aria-label="Aktuelle Vorhersage und 5-Modelle-Konsens" class="glass-card border border-white/70 dark:border-white/10 rounded-3xl p-5 sm:p-7 lg:p-8 space-y-6">
+        <!-- Obere Hero-Zeile: Links Datum/Uhrzeit/Ortswahl — Rechts großes animiertes Wetter- & Tageszeit-Symbol -->
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 pb-6 border-b border-slate-200/70 dark:border-white/10">
           <!-- Links oben: Datum, Uhrzeit & Ortssuche -->
           <div class="space-y-4 flex-1 min-w-0">
-            <div class="space-y-1">
+            <div class="space-y-1.5">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p id="hero-date" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
                   Heute
                 </p>
-                <span id="hero-clock" class="font-mono text-base sm:text-lg font-medium text-sky-700 dark:text-sky-400 tabular-nums">
+                <span id="hero-clock" class="font-mono text-base sm:text-lg font-medium text-sky-700 dark:text-sky-300 tabular-nums">
                   —:—
                 </span>
               </div>
               <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
-                <h1 id="location-title" class="font-display font-semibold text-slate-900 dark:text-white">
-                  Graz, Österreich
-                </h1>
+                <span class="inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <h1 id="location-title" class="font-display font-semibold text-slate-900 dark:text-white">
+                    Graz, Österreich
+                  </h1>
+                </span>
                 <span aria-hidden="true">·</span>
                 <span id="location-coords" class="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   47.0707° N, 15.4395° O
@@ -183,12 +301,12 @@
               </div>
             </div>
 
-            <!-- Orts-Suchfeld & Steuerbuttons -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-xl">
+            <!-- Orts-Suchfeld & Steuerbuttons (inkl. GPS-Button wie im Beispiel) -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 max-w-2xl">
               <div class="relative flex-1">
                 <label for="city-search" class="sr-only">Ort suchen</label>
                 <div class="relative flex items-center">
-                  <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="8"></circle>
                     <path d="m21 21-4.3-4.3"></path>
                   </svg>
@@ -196,31 +314,45 @@
                     id="city-search"
                     type="search"
                     autocomplete="off"
-                    placeholder="Ort wechseln (z. B. Wien, Innsbruck, München)…"
-                    class="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-950/90 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
+                    placeholder="Stadt suchen (z. B. Wien, Innsbruck, Zürich)…"
+                    class="w-full min-h-[44px] pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
                   />
                 </div>
                 <ul
                   id="search-results"
                   role="listbox"
                   aria-label="Suchergebnisse"
-                  class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto thin-scroll"
+                  class="hidden absolute left-0 right-0 mt-1.5 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-white/15 rounded-xl shadow-xl overflow-hidden divide-y divide-slate-100 dark:divide-white/10 max-h-72 overflow-y-auto thin-scroll"
                 ></ul>
               </div>
 
               <div class="flex items-center gap-2 shrink-0">
                 <button
+                  id="gps-btn"
+                  type="button"
+                  title="Aktuellen GPS-Standort verwenden"
+                  aria-label="Aktuellen Standort ermitteln"
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] text-xs font-medium rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/75 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                >
+                  <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                    <circle cx="12" cy="12" r="7" stroke-opacity="0.35"></circle>
+                  </svg>
+                  <span>Mein Ort</span>
+                </button>
+                <button
                   id="reset-graz-btn"
                   type="button"
-                  title="Zurück zu Graz"
-                  class="px-3.5 py-2 min-h-[44px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  title="Zurück zum Standardort Graz"
+                  class="px-3.5 py-2 min-h-[44px] text-xs font-medium rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-900/75 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
                 >
                   Graz
                 </button>
                 <button
                   id="refresh-btn"
                   type="button"
-                  class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
                 >
                   <svg id="refresh-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
@@ -232,16 +364,16 @@
             </div>
           </div>
 
-          <!-- Direkt daneben: Großes, dynamisches Wetter- & Tageszeit-Symbol (is_day + weather_code) -->
+          <!-- Direkt daneben: Großes animiertes Wetter- & Tageszeit-Symbol (is_day + weather_code) -->
           <div class="flex items-center gap-5 lg:justify-end shrink-0">
             <div
               id="hero-weather-visual"
-              class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center shrink-0"
+              class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl glass-subcard border border-white/70 dark:border-white/15 flex items-center justify-center shrink-0 shadow-inner"
               aria-hidden="true"
             >
-              <!-- Dynamisches Tag/Nacht-SVG -->
+              <!-- Animiertes Custom SVG -->
             </div>
-            <div class="space-y-1 min-w-[140px]">
+            <div class="space-y-1 min-w-[150px]">
               <p id="hero-daylight-label" class="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Tageszeit wird geladen…
               </p>
@@ -255,69 +387,97 @@
           </div>
         </div>
 
-        <!-- Hauptbereich: Beste Temperatur + Kernmetriken + AI-Wetter-Ticker -->
+        <!-- Hauptbereich: Beste Temperatur + Kernmetriken mit eigenen Icons -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <!-- Beste Temperatur -->
           <div class="lg:col-span-5 space-y-2">
-            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-300">
               Beste Vorhersage (5-Quellen-Konsens)
             </p>
             <div class="flex items-baseline gap-4 flex-wrap">
-              <p id="hero-best-temp" class="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              <p id="hero-best-temp" class="font-display text-6xl sm:text-7xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
                 —
               </p>
               <div class="space-y-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
-                <p id="hero-exact-temp">Exakt: — °C · Median: — °C</p>
+                <p id="hero-exact-temp">Gewichteter Ø: — °C · Median: — °C</p>
                 <p id="hero-temp-range">Modell-Spanne: —</p>
               </div>
             </div>
           </div>
 
-          <!-- 4 kompakte Kennwerte (Gefühlt, Regen, Wind, Feuchte) -->
-          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Gefühlt</p>
-              <p id="kpi-feels" class="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
-              <p id="kpi-feels-note" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
+          <!-- 4 kompakte Kennwerte mit eigenen Vektor-Icons -->
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-3.5">
+            <div class="glass-subcard p-3.5 rounded-2xl border border-slate-200/70 dark:border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Gefühlt</span>
+                <svg class="w-4 h-4 text-amber-500 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"></path>
+                </svg>
+              </div>
+              <p id="kpi-feels" class="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
+              <p id="kpi-feels-note" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Regenrisiko</p>
-              <p id="kpi-rain-prob" class="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
-              <p id="kpi-rain-24h" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">24h: —</p>
+
+            <div class="glass-subcard p-3.5 rounded-2xl border border-slate-200/70 dark:border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Regenrisiko</span>
+                <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                </svg>
+              </div>
+              <p id="kpi-rain-prob" class="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
+              <p id="kpi-rain-24h" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">24h: —</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Wind (10 m)</p>
-              <p id="kpi-wind" class="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
-              <p id="kpi-wind-dir" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
+
+            <div class="glass-subcard p-3.5 rounded-2xl border border-slate-200/70 dark:border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Wind (10 m)</span>
+                <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path>
+                  <path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path>
+                  <path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path>
+                </svg>
+              </div>
+              <p id="kpi-wind" class="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
+              <p id="kpi-wind-dir" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
             </div>
-            <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
-              <p class="text-xs text-slate-500 dark:text-slate-400">Luftfeuchtigkeit</p>
-              <p id="kpi-humidity" class="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
-              <p id="kpi-humidity-note" class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
+
+            <div class="glass-subcard p-3.5 rounded-2xl border border-slate-200/70 dark:border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Feuchte</span>
+                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"></path>
+                  <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"></path>
+                </svg>
+              </div>
+              <p id="kpi-humidity" class="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">—</p>
+              <p id="kpi-humidity-note" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">—</p>
             </div>
           </div>
         </div>
 
         <!-- Kurzer AI-Wetter-Ticker (News / Tages-Update) -->
-        <div class="rounded-xl bg-sky-50/80 dark:bg-sky-950/35 border border-sky-200/80 dark:border-sky-900/70 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="rounded-2xl bg-sky-500/10 dark:bg-sky-400/10 border border-sky-500/20 dark:border-sky-400/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
           <div class="flex items-start sm:items-center gap-2.5 min-w-0">
-            <span class="font-display font-semibold text-sky-800 dark:text-sky-300 whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 text-sky-700 dark:text-sky-300 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12h4l3-7 4 14 3-7h4"></path>
+            </svg>
+            <span class="font-display font-semibold text-sky-900 dark:text-sky-200 whitespace-nowrap shrink-0">
               Tages-Update:
             </span>
             <p id="hero-ai-ticker" class="text-slate-700 dark:text-slate-200 leading-snug">
               Sammle Live-Daten aus 5 Wettermodellen und lokalen Messpunkten…
             </p>
           </div>
-          <a href="#ai-analyst" class="text-xs font-semibold text-sky-700 dark:text-sky-400 hover:underline whitespace-nowrap shrink-0">
+          <a href="#ai-analyst" class="text-xs font-semibold text-sky-700 dark:text-sky-300 hover:underline whitespace-nowrap shrink-0">
             Zum AI-Analysten →
           </a>
         </div>
 
-        <!-- Fehler-Hinweisbanner falls ein einzelnes Modell ausfällt -->
-        <div id="global-alert" class="hidden p-3.5 rounded-lg border text-xs sm:text-sm" role="status"></div>
+        <!-- Fehler-Hinweisbanner -->
+        <div id="global-alert" class="hidden p-3.5 rounded-xl border text-xs sm:text-sm" role="status"></div>
 
-        <!-- Transparente Berechnung aus 5 echten Wetterquellen/Modellen direkt unter der Haupttemperatur -->
-        <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 space-y-4">
+        <!-- Transparente Berechnung aus 5 echten Wetterquellen/Modellen -->
+        <div class="pt-4 border-t border-slate-200/70 dark:border-white/10 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 class="font-display text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
@@ -327,42 +487,36 @@
                 Gewichteter Durchschnitt &amp; Median über ECMWF IFS (30 %), DWD ICON (25 %), NOAA GFS (15 %), Météo-France (15 %) und CMC GEM (15 %)
               </p>
             </div>
-            <div id="confidence-banner" class="flex items-center gap-2 text-sm font-semibold tabular-nums">
-              <!-- z. B. "85 % Einigkeit – 3 von 5 Modellen sagen 5 °C" -->
-            </div>
+            <div id="confidence-banner" class="flex items-center gap-2 text-sm font-semibold tabular-nums"></div>
           </div>
 
           <!-- 5-Quellen-Grid -->
-          <div id="five-models-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <!-- Dynamisch befüllt -->
-          </div>
+          <div id="five-models-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
         </div>
       </section>
 
       <!-- =================================================================== -->
-      <!-- 2. STÜNDLICHE 24H-VORHERSAGE, MODELLVERGLEICH & 7-TAGE-TREND        -->
+      <!-- 2. STÜNDLICHE 24H-VORHERSAGE, KURVENVERGLEICH & 7-TAGE-TREND        -->
       <!-- =================================================================== -->
       <section id="vorhersagen" class="space-y-6">
         <!-- Stündliche 24h-Kartenleiste -->
-        <article class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl p-5 sm:p-6 space-y-4">
+        <article class="glass-card border border-white/70 dark:border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Stündlicher Konsens</p>
+              <p class="text-xs font-medium text-sky-700 dark:text-sky-300">Stündlicher Konsens</p>
               <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 Nächste 24 Stunden
               </h2>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              Tag-/Nacht-Symbole &amp; kombinierte Stundenwerte
+              Animierte Tag-/Nacht-Symbole &amp; kombinierte Stundenwerte
             </p>
           </div>
-          <div id="hourly-cards-strip" class="flex items-stretch gap-3 overflow-x-auto pb-2 thin-scroll">
-            <!-- Dynamisch befüllt -->
-          </div>
+          <div id="hourly-cards-strip" class="flex items-stretch gap-3 overflow-x-auto pb-2 thin-scroll"></div>
         </article>
 
         <!-- Interaktives 24h-Multi-Modell-Diagramm -->
-        <article class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl p-5 sm:p-6 space-y-4">
+        <article class="glass-card border border-white/70 dark:border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="font-display text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
@@ -373,13 +527,13 @@
               </p>
             </div>
 
-            <div role="tablist" aria-label="Diagramm-Metrik" class="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 self-start sm:self-auto">
+            <div role="tablist" aria-label="Diagramm-Metrik" class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-950/70 border border-slate-200/80 dark:border-white/10 self-start sm:self-auto">
               <button
                 type="button"
                 role="tab"
                 data-chart-metric="temp"
                 aria-selected="true"
-                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs"
               >
                 Temperatur (°C)
               </button>
@@ -388,7 +542,7 @@
                 role="tab"
                 data-chart-metric="precip"
                 aria-selected="false"
-                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 Niederschlag (mm)
               </button>
@@ -397,7 +551,7 @@
                 role="tab"
                 data-chart-metric="wind"
                 aria-selected="false"
-                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                class="chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 Wind (km/h)
               </button>
@@ -410,17 +564,17 @@
             <div id="hourly-chart-container" class="w-full h-64 sm:h-72 select-none"></div>
             <div
               id="chart-tooltip"
-              class="hidden pointer-events-none absolute z-20 top-2 right-2 sm:right-4 bg-white/95 dark:bg-slate-950/95 border border-slate-200 dark:border-slate-700 rounded-lg px-3.5 py-2.5 text-xs shadow-md min-w-[210px]"
+              class="hidden pointer-events-none absolute z-20 top-2 right-2 sm:right-4 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border border-slate-200 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-xs shadow-lg min-w-[210px]"
             ></div>
           </div>
         </article>
 
         <!-- 7-Tage-Vorhersage & Tages-Modellvergleich -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-8 glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div class="lg:col-span-8 glass-card border border-white/70 dark:border-white/10 rounded-3xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <div>
-                <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Mittelfrist-Prognose</p>
+                <p class="text-xs font-medium text-sky-700 dark:text-sky-300">Mittelfrist-Prognose</p>
                 <h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">
                   7-Tage-Vorhersage (Konsens)
                 </h3>
@@ -430,7 +584,7 @@
             <div class="overflow-x-auto thin-scroll">
               <table class="w-full text-left border-collapse min-w-[540px]">
                 <thead>
-                  <tr class="border-b border-slate-200/80 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-950/40 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <tr class="border-b border-slate-200/70 dark:border-white/10 bg-white/40 dark:bg-slate-950/40 text-xs font-semibold text-slate-600 dark:text-slate-300">
                     <th class="py-3 px-4">Tag</th>
                     <th class="py-3 px-4">Zustand</th>
                     <th class="py-3 px-4 text-right">Min / Max</th>
@@ -439,15 +593,13 @@
                     <th class="py-3 px-4 text-right">Einigkeit</th>
                   </tr>
                 </thead>
-                <tbody id="daily-forecast-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
-                  <!-- Dynamisch befüllt -->
-                </tbody>
+                <tbody id="daily-forecast-tbody" class="divide-y divide-slate-200/50 dark:divide-white/10 text-sm"></tbody>
               </table>
             </div>
           </div>
 
-          <aside class="lg:col-span-4 glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
+          <aside class="lg:col-span-4 glass-card border border-white/70 dark:border-white/10 rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-white/10">
               <div>
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">5-Modelle-Detail</p>
                 <h3 id="selected-day-title" class="font-display text-base font-semibold text-slate-900 dark:text-white">
@@ -456,9 +608,7 @@
               </div>
               <span id="selected-day-confidence" class="text-xs font-medium tabular-nums">—</span>
             </div>
-            <div id="selected-day-models" class="space-y-2.5 text-xs">
-              <!-- Dynamisch befüllt -->
-            </div>
+            <div id="selected-day-models" class="space-y-2.5 text-xs"></div>
           </aside>
         </div>
       </section>
@@ -469,7 +619,7 @@
       <section id="stationen" class="space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Hochauflösende Lokaldaten (Open-Meteo Best-Match / ICON-D2)</p>
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-300">Hochauflösende Lokaldaten (Open-Meteo Best-Match)</p>
             <h2 id="stations-heading" class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Wetterstationen &amp; Stadtteile (Graz)
             </h2>
@@ -479,23 +629,29 @@
           </p>
         </div>
 
-        <div id="stations-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- 6 Bezirks-/Stationskacheln dynamisch befüllt -->
-        </div>
+        <div id="stations-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </section>
 
       <!-- =================================================================== -->
       <!-- 4. KOMPAKTER AI-WETTER-ANALYST (GEMINI 2.5 FLASH + FALLBACK)        -->
       <!-- =================================================================== -->
-      <section id="ai-analyst" class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-2xl p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
-          <div class="space-y-1 max-w-2xl">
-            <p class="text-xs font-medium text-sky-700 dark:text-sky-400">Intelligente Modell- &amp; Bezirkssynthese</p>
-            <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              AI-Wetter-Analyst
-            </h2>
+      <section id="ai-analyst" class="glass-card border border-white/70 dark:border-white/10 rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-200/70 dark:border-white/10">
+          <div class="space-y-1.5 max-w-2xl">
+            <p class="text-xs font-medium text-sky-700 dark:text-sky-300">Intelligente Modell- &amp; Bezirkssynthese</p>
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-sky-600/15 dark:bg-sky-400/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </span>
+              <h2 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                AI-Wetter-Analyst
+              </h2>
+            </div>
             <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Vergleicht alle 5 Wettermodelle sowie die lokalen Stadtteil-Werte. Ohne API-Key arbeitet die lokale Auswertung sofort auf den Live-Daten; mit Google AI Studio Key analysiert <span class="font-mono text-xs">gemini-2.5-flash</span>.
+              Vergleicht alle 5 Wettermodelle sowie die lokalen Stadtteil-Werte. Ohne API-Key arbeitet die lokale Auswertung sofort auf den Live-Daten; mit eigenem Google AI Studio Key übernimmt <span class="font-mono text-xs">gemini-2.5-flash</span>.
             </p>
           </div>
 
@@ -517,7 +673,7 @@
                   autocomplete="off"
                   spellcheck="false"
                   placeholder="AIza… (nur lokal im Browser)"
-                  class="w-full min-h-[40px] px-3 py-1.5 pr-16 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-950/90 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+                  class="w-full min-h-[40px] px-3 py-1.5 pr-16 text-xs font-mono rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
                 />
                 <button
                   id="toggle-key-vis"
@@ -531,13 +687,13 @@
                 id="clear-key-btn"
                 type="button"
                 title="Gespeicherten API-Key entfernen"
-                class="hidden px-2.5 py-1.5 min-h-[40px] text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                class="hidden px-2.5 py-1.5 min-h-[40px] text-xs font-medium rounded-xl border border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Löschen
               </button>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">
-              Speicherung ausschließlich in Ihrem Browser (<span class="font-mono">localStorage</span>).
+              Speicherung ausschließlich in Ihrem Browser (<span class="font-mono">localStorage</span>). Keine <span class="font-mono">.env</span>-Datei nötig.
             </p>
           </div>
         </div>
@@ -548,7 +704,7 @@
             <button
               id="ai-briefing-btn"
               type="button"
-              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-xl bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             >
               <span>5 Modelle &amp; Bezirke vergleichen (Tagesbriefing)</span>
             </button>
@@ -559,12 +715,12 @@
                 id="ai-question-input"
                 type="text"
                 placeholder="Frage zu den 5 Modellen oder Stadtteilen stellen…"
-                class="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-950/90 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
+                class="flex-1 min-h-[44px] px-3.5 py-2 text-sm rounded-xl border border-slate-200/90 dark:border-white/15 bg-white/85 dark:bg-slate-950/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/15"
               />
               <button
                 id="ai-ask-btn"
                 type="submit"
-                class="px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+                class="px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-xl border border-slate-300/90 dark:border-white/15 bg-white/85 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
               >
                 Frage auswerten
               </button>
@@ -573,21 +729,21 @@
 
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="text-slate-500 dark:text-slate-400 mr-1">Schnellfragen:</span>
-            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-950/70 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-lg border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
               Welches der 5 Modelle liegt bei Regen heute wahrscheinlicher richtig?
             </button>
-            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-950/70 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-lg border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
               Wann ist heute das beste Wetterfenster?
             </button>
-            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-md border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-950/70 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
+            <button type="button" class="ai-preset-btn px-3 py-1.5 min-h-[34px] rounded-lg border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-slate-950/50 text-slate-700 dark:text-slate-300 hover:border-sky-500 dark:hover:border-sky-400 transition-colors cursor-pointer text-left">
               Gibt es Temperaturunterschiede zwischen den Stadtteilen?
             </button>
           </div>
         </div>
 
         <!-- Analyse-Ausgabe -->
-        <div class="rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-slate-50/80 dark:bg-slate-950/75 p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
+        <div class="glass-subcard rounded-2xl border border-slate-200/80 dark:border-white/10 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pb-2.5 border-b border-slate-200/70 dark:border-white/10">
             <span id="ai-output-source" class="font-medium text-slate-700 dark:text-slate-300">
               Lokale Modell-Auswertung
             </span>
@@ -601,7 +757,7 @@
     </main>
 
     <!-- Footer mit Hinweis zu Render Static Site & lokaler Ausführung -->
-    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-6 border-t border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 space-y-3">
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-4 border-t border-slate-200/70 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400 space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <p>
           Wetterdaten &amp; Geocoding: Open-Meteo API (ECMWF IFS, DWD ICON, NOAA GFS, Météo-France, CMC GEM &amp; Best-Match).
@@ -610,16 +766,16 @@
           Reine Static-Site in <span class="font-mono">index.html</span> ohne Build-Step.
         </p>
       </div>
-      <details class="rounded-lg border border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/70 p-3.5">
+      <details class="glass-subcard rounded-2xl border border-slate-200/80 dark:border-white/10 p-3.5">
         <summary class="font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
-          Hinweise zum lokalen Start &amp; Render Static Site Deployment
+          Hinweise zum lokalen Start, .env &amp; Render Static Site Deployment
         </summary>
         <div class="mt-2.5 space-y-1.5 text-slate-600 dark:text-slate-300 leading-relaxed">
           <p>
-            <strong>Lokal öffnen:</strong> <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">index.html</code> direkt im Browser öffnen oder per <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">python3 -m http.server 8080</code> bereitstellen.
+            <strong>Lokal öffnen:</strong> <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">index.html</code> direkt im Browser öffnen oder per <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">python3 -m http.server 8080</code> bereitstellen.
           </p>
           <p>
-            <strong>Render Static Site:</strong> Als <em>Static Site</em> verbinden, Build Command leer lassen (oder <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">npm run build</code>) und Publish Directory auf <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">.</code> (bzw. <code class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">dist</code>) setzen. Keine npm-Abhängigkeiten erforderlich.
+            <strong>Render Static Site:</strong> Als <em>Static Site</em> verbinden, Build Command leer lassen (oder <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">npm run build</code>) und Publish Directory auf <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">.</code> (bzw. <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">dist</code>) setzen. Eine <code class="font-mono bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">.env</code>-Datei wird vom Browser nicht gelesen und ist für diese reine HTML-App nicht erforderlich.
           </p>
         </div>
       </details>
@@ -723,6 +879,11 @@
         // 2. DOM-REFERENZEN
         // =====================================================================
         var el = {
+          bgGradient: document.getElementById('bg-gradient'),
+          ambientOrb1: document.getElementById('ambient-orb-1'),
+          ambientOrb2: document.getElementById('ambient-orb-2'),
+          starsLayer: document.getElementById('stars-layer'),
+
           themeToggle: document.getElementById('theme-toggle'),
           themeLabel: document.getElementById('theme-label'),
           heroDate: document.getElementById('hero-date'),
@@ -732,6 +893,7 @@
           lastUpdated: document.getElementById('last-updated'),
           citySearch: document.getElementById('city-search'),
           searchResults: document.getElementById('search-results'),
+          gpsBtn: document.getElementById('gps-btn'),
           resetGrazBtn: document.getElementById('reset-graz-btn'),
           refreshBtn: document.getElementById('refresh-btn'),
           refreshIcon: document.getElementById('refresh-icon'),
@@ -784,6 +946,24 @@
           aiOutputBody: document.getElementById('ai-output-body'),
         };
 
+        // Dezente Sterne für Nachtansichten einmalig anlegen
+        function generateStars() {
+          el.starsLayer.innerHTML = '';
+          for (var i = 0; i < 48; i++) {
+            var star = document.createElement('div');
+            var size = (Math.random() * 2 + 1).toFixed(1);
+            star.className = 'absolute rounded-full bg-white animate-pulse';
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.top = (Math.random() * 82).toFixed(1) + '%';
+            star.style.left = (Math.random() * 100).toFixed(1) + '%';
+            star.style.opacity = (Math.random() * 0.65 + 0.2).toFixed(2);
+            star.style.animationDuration = (Math.random() * 3 + 2.2).toFixed(1) + 's';
+            el.starsLayer.appendChild(star);
+          }
+        }
+        generateStars();
+
         // =====================================================================
         // 3. LIVE-DATUM & UHRZEIT IM HERO-HEADER
         // =====================================================================
@@ -799,7 +979,7 @@
         setInterval(updateHeroDateTime, 15000);
 
         // =====================================================================
-        // 4. HILFSFUNKTIONEN, DYNAMISCHE TAG/NACHT-ICONS & MATHEMATIK
+        // 4. HILFSFUNKTIONEN, DYNAMISCHES THEME & ANIMIERTE CUSTOM-SVGs
         // =====================================================================
         function isDark() {
           return document.documentElement.classList.contains('dark');
@@ -838,42 +1018,138 @@
 
         function weatherInfo(code, isDay) {
           var day = isDay === undefined ? true : Boolean(isDay);
-          if (!isFiniteNum(code)) return { label: 'Keine Angabe', kind: 'cloud', day: day };
-          if (code === 0) return { label: day ? 'Klar & sonnig' : 'Klare Nacht', kind: 'clear', day: day };
-          if (code === 1) return { label: day ? 'Überwiegend sonnig' : 'Leicht bewölkte Nacht', kind: 'partly', day: day };
-          if (code === 2) return { label: 'Teilweise bewölkt', kind: 'partly', day: day };
-          if (code === 3) return { label: 'Bedeckt', kind: 'cloud', day: day };
-          if (code === 45 || code === 48) return { label: 'Nebel / Reifnebel', kind: 'fog', day: day };
-          if (code >= 51 && code <= 57) return { label: 'Sprühregen', kind: 'rain', day: day };
-          if (code >= 61 && code <= 67) return { label: code >= 63 ? 'Regen' : 'Leichter Regen', kind: 'rain', day: day };
-          if (code >= 71 && code <= 77) return { label: 'Schneefall', kind: 'snow', day: day };
-          if (code >= 80 && code <= 82) return { label: 'Regenschauer', kind: 'rain', day: day };
-          if (code === 85 || code === 86) return { label: 'Schneeschauer', kind: 'snow', day: day };
-          if (code >= 95) return { label: 'Gewitter', kind: 'storm', day: day };
-          return { label: 'Wechselhaft', kind: 'cloud', day: day };
+          if (!isFiniteNum(code)) return { label: 'Keine Angabe', kind: 'cloud', theme: day ? 'partly-day' : 'cloudy-night', day: day };
+          if (code === 0) return { label: day ? 'Sonnig & Klar' : 'Klare Nacht', kind: 'clear', theme: day ? 'sunny-day' : 'clear-night', day: day };
+          if (code === 1) return { label: day ? 'Heiter' : 'Leicht bewölkte Nacht', kind: 'partly', theme: day ? 'sunny-day' : 'clear-night', day: day };
+          if (code === 2) return { label: 'Leicht bewölkt', kind: 'partly', theme: day ? 'partly-day' : 'cloudy-night', day: day };
+          if (code === 3) return { label: 'Bewölkt', kind: 'cloud', theme: day ? 'overcast-day' : 'cloudy-night', day: day };
+          if (code === 45 || code === 48) return { label: 'Nebelig', kind: 'fog', theme: day ? 'fog-day' : 'cloudy-night', day: day };
+          if (code >= 51 && code <= 57) return { label: 'Sprühregen', kind: 'rain', theme: day ? 'rain-day' : 'rain-night', day: day };
+          if (code >= 61 && code <= 67) return { label: code >= 63 ? 'Regen' : 'Leichter Regen', kind: 'rain', theme: day ? 'rain-day' : 'rain-night', day: day };
+          if (code >= 71 && code <= 77) return { label: 'Schneefall', kind: 'snow', theme: day ? 'snow-day' : 'snow-night', day: day };
+          if (code >= 80 && code <= 82) return { label: 'Regenschauer', kind: 'rain', theme: day ? 'rain-day' : 'rain-night', day: day };
+          if (code === 85 || code === 86) return { label: 'Schneeschauer', kind: 'snow', theme: day ? 'snow-day' : 'snow-night', day: day };
+          if (code >= 95) return { label: 'Gewitter', kind: 'storm', theme: 'storm', day: day };
+          return { label: 'Wechselhaft', kind: 'cloud', theme: day ? 'partly-day' : 'cloudy-night', day: day };
         }
 
-        // Dynamisches Wetter- & Tageszeit-Symbol (gesteuert über is_day + weather_code)
-        function getWeatherSvg(kind, isDay, sizeClass) {
+        function applyAtmosphericBackdrop(theme) {
+          var map = {
+            'sunny-day': {
+              bg: 'from-sky-100 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-indigo-950',
+              orb1: 'bg-amber-300/35 dark:bg-amber-400/20',
+              orb2: 'bg-sky-300/30 dark:bg-cyan-500/15',
+              stars: false,
+            },
+            'partly-day': {
+              bg: 'from-sky-100 via-slate-50 to-indigo-100 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950',
+              orb1: 'bg-amber-200/30 dark:bg-sky-400/20',
+              orb2: 'bg-sky-300/25 dark:bg-indigo-500/20',
+              stars: false,
+            },
+            'overcast-day': {
+              bg: 'from-slate-200 via-slate-100 to-zinc-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-800',
+              orb1: 'bg-slate-300/40 dark:bg-slate-400/15',
+              orb2: 'bg-sky-200/25 dark:bg-slate-500/15',
+              stars: false,
+            },
+            'fog-day': {
+              bg: 'from-zinc-200 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-zinc-900 dark:to-slate-900',
+              orb1: 'bg-white/60 dark:bg-slate-400/15',
+              orb2: 'bg-slate-300/40 dark:bg-zinc-600/15',
+              stars: false,
+            },
+            'rain-day': {
+              bg: 'from-slate-200 via-sky-100 to-indigo-100 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900',
+              orb1: 'bg-sky-400/25 dark:bg-blue-500/20',
+              orb2: 'bg-indigo-300/25 dark:bg-cyan-500/15',
+              stars: false,
+            },
+            'snow-day': {
+              bg: 'from-sky-50 via-slate-100 to-cyan-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900',
+              orb1: 'bg-white/70 dark:bg-sky-200/20',
+              orb2: 'bg-cyan-200/35 dark:bg-indigo-400/15',
+              stars: false,
+            },
+            'clear-night': {
+              bg: 'from-slate-100 via-indigo-50 to-slate-200 dark:from-slate-950 dark:via-indigo-950 dark:to-blue-950',
+              orb1: 'bg-indigo-300/25 dark:bg-indigo-500/20',
+              orb2: 'bg-sky-300/20 dark:bg-purple-600/15',
+              stars: true,
+            },
+            'cloudy-night': {
+              bg: 'from-slate-200 via-slate-100 to-indigo-100 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950',
+              orb1: 'bg-slate-300/30 dark:bg-slate-500/15',
+              orb2: 'bg-indigo-200/25 dark:bg-indigo-600/15',
+              stars: true,
+            },
+            'rain-night': {
+              bg: 'from-slate-200 via-sky-100 to-slate-200 dark:from-gray-950 dark:via-slate-900 dark:to-blue-950',
+              orb1: 'bg-sky-300/25 dark:bg-blue-500/20',
+              orb2: 'bg-slate-400/20 dark:bg-slate-600/15',
+              stars: false,
+            },
+            'snow-night': {
+              bg: 'from-slate-100 via-sky-50 to-indigo-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900',
+              orb1: 'bg-sky-200/35 dark:bg-sky-300/20',
+              orb2: 'bg-indigo-200/25 dark:bg-indigo-400/15',
+              stars: true,
+            },
+            'storm': {
+              bg: 'from-slate-200 via-indigo-100 to-amber-50 dark:from-gray-950 dark:via-purple-950 dark:to-slate-900',
+              orb1: 'bg-purple-300/25 dark:bg-purple-500/25',
+              orb2: 'bg-amber-300/25 dark:bg-amber-400/15',
+              stars: false,
+            },
+          };
+
+          var chosen = map[theme] || map['partly-day'];
+          el.bgGradient.className = 'fixed inset-0 -z-20 transition-all duration-1000 bg-gradient-to-br ' + chosen.bg;
+          el.ambientOrb1.className = 'absolute -top-32 -right-24 w-[32rem] h-[32rem] rounded-full blur-3xl transition-all duration-1000 ' + chosen.orb1;
+          el.ambientOrb2.className = 'absolute top-1/2 -left-32 w-[28rem] h-[28rem] rounded-full blur-3xl transition-all duration-1000 ' + chosen.orb2;
+          if (chosen.stars) {
+            el.starsLayer.classList.remove('hidden');
+          } else {
+            el.starsLayer.classList.add('hidden');
+          }
+        }
+
+        // Eigene animierte Custom-SVG-Wettersymbole (gesteuert über is_day + weather_code)
+        function getWeatherSvg(kind, isDay, sizeClass, animated) {
           var cls = sizeClass || 'w-6 h-6';
           var day = isDay === undefined ? true : Boolean(isDay);
+          var anim = animated === undefined ? true : Boolean(animated);
+
+          var cloudFront = '<path d="M18 42h24c5.1 0 9.2-4.1 9.2-9.2 0-4.7-3.6-8.6-8.2-9.1C41.5 17.7 36.2 13.2 29.7 13.2c-6.9 0-12.6 5.1-13.6 11.7C11.8 25.8 8.8 29.5 8.8 34c0 4.4 3.6 8 8 8H18Z" fill="url(#wk-cloud-front)" stroke="rgba(148,163,184,0.45)" stroke-width="1.2" stroke-linejoin="round"/>';
+          var cloudBack = '<path d="M18 42h24c5.1 0 9.2-4.1 9.2-9.2 0-4.7-3.6-8.6-8.2-9.1C41.5 17.7 36.2 13.2 29.7 13.2c-6.9 0-12.6 5.1-13.6 11.7C11.8 25.8 8.8 29.5 8.8 34c0 4.4 3.6 8 8 8H18Z" fill="url(#wk-cloud-back)"/>';
 
           if (kind === 'clear') {
             if (day) {
               return (
-                '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                  '<circle cx="24" cy="24" r="9.5" fill="#f59e0b" stroke="#d97706" stroke-width="1.5"/>' +
-                  '<g stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round">' +
-                    '<path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5"/>' +
+                '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                  '<circle cx="30" cy="30" r="16" fill="#fde047" opacity="0.28" class="' + (anim ? 'wk-pulse-glow' : '') + '"/>' +
+                  '<g class="' + (anim ? 'wk-spin-slow' : '') + '" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round">' +
+                    '<line x1="30" y1="6" x2="30" y2="11"/>' +
+                    '<line x1="30" y1="49" x2="30" y2="54"/>' +
+                    '<line x1="6" y1="30" x2="11" y2="30"/>' +
+                    '<line x1="49" y1="30" x2="54" y2="30"/>' +
+                    '<line x1="13" y1="13" x2="16.5" y2="16.5"/>' +
+                    '<line x1="43.5" y1="43.5" x2="47" y2="47"/>' +
+                    '<line x1="47" y1="13" x2="43.5" y2="16.5"/>' +
+                    '<line x1="16.5" y1="43.5" x2="13" y2="47"/>' +
                   '</g>' +
+                  '<circle cx="30" cy="30" r="12.5" fill="url(#wk-sun-grad)"/>' +
                 '</svg>'
               );
             }
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M31.5 32.5A12.5 12.5 0 0 1 17 13.5a12.5 12.5 0 1 0 16.5 18.2c-.65.3-1.32.56-2 .8Z" fill="#fcd34d" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/>' +
-                '<path d="M34 11l.9 2.1L37 14l-2.1.9L34 17l-.9-2.1L31 14l2.1-.9L34 11Z" fill="#fde68a"/>' +
-                '<circle cx="38.5" cy="22" r="1.4" fill="#fde68a"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<circle cx="30" cy="30" r="17" fill="#fef08a" opacity="0.16" class="' + (anim ? 'wk-pulse-glow' : '') + '"/>' +
+                '<g class="' + (anim ? 'wk-float' : '') + '">' +
+                  '<path d="M36 14.5c-8.5 0-15.4 6.9-15.4 15.4S27.5 45.3 36 45.3c3.9 0 7.5-1.5 10.2-3.9-1.7.5-3.5.8-5.4.8-9.2 0-16.7-7.5-16.7-16.7 0-4.2 1.5-8 4.1-11 2.4 0 5 0 7.8 0Z" fill="url(#wk-moon-grad)" stroke="#f59e0b" stroke-opacity="0.4" stroke-width="1"/>' +
+                  '<path d="M16 17l.9 2.1L19 20l-2.1.9L16 23l-.9-2.1L13 20l2.1-.9L16 17Z" fill="#fde68a"/>' +
+                  '<circle cx="45" cy="21" r="1.4" fill="#fef9c3"/>' +
+                '</g>' +
               '</svg>'
             );
           }
@@ -881,30 +1157,34 @@
           if (kind === 'partly') {
             if (day) {
               return (
-                '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                  '<circle cx="18" cy="18" r="7" fill="#f59e0b"/>' +
-                  '<g stroke="#f59e0b" stroke-width="2" stroke-linecap="round">' +
-                    '<path d="M18 6v3M7.5 18H5M10.6 10.6l2.1 2.1M25.4 10.6l-2.1 2.1"/>' +
+                '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                  '<g transform="translate(8,-4)">' +
+                    '<circle cx="30" cy="24" r="11.5" fill="#fde047" opacity="0.28" class="' + (anim ? 'wk-pulse-glow' : '') + '"/>' +
+                    '<circle cx="30" cy="24" r="8.8" fill="url(#wk-sun-grad)"/>' +
                   '</g>' +
-                  '<path d="M34 36H16a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 31.6 20.5a6.5 6.5 0 0 1 2.4 12.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+                  '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(-1,5)">' + cloudFront + '</g>' +
                 '</svg>'
               );
             }
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M21 21a7.5 7.5 0 0 1-5-11.5 7.5 7.5 0 1 0 9.5 10.5c-1.4.65-2.95 1-4.5 1Z" fill="#fcd34d" stroke="#f59e0b" stroke-width="1.4"/>' +
-                '<circle cx="31" cy="12" r="1.2" fill="#fde68a"/>' +
-                '<path d="M34 36H16a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 31.6 20.5a6.5 6.5 0 0 1 2.4 12.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<g transform="translate(10,-3)">' +
+                  '<circle cx="29" cy="23" r="11.5" fill="#fef9c3" opacity="0.16" class="' + (anim ? 'wk-pulse-glow' : '') + '"/>' +
+                  '<path d="M32 13c-6.2 0-11.2 5-11.2 11.2S25.8 35.4 32 35.4c2.9 0 5.5-1.1 7.5-2.8-1.2.4-2.6.6-4 .6-6.7 0-12.2-5.5-12.2-12.2 0-3 1.1-5.8 3-8 1.8 0 3.7 0 5.7 0Z" fill="url(#wk-moon-grad)"/>' +
+                '</g>' +
+                '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(-1,5)">' + cloudFront + '</g>' +
               '</svg>'
             );
           }
 
           if (kind === 'rain') {
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M35 29H14a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 29.6 13.5 6.5 6.5 0 0 1 35 29Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-                '<g stroke="#0284c7" stroke-width="2.4" stroke-linecap="round">' +
-                  '<path d="M17 34l-2 6M24 34l-2 6M31 34l-2 6"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(0,-3)">' + cloudFront + '</g>' +
+                '<g stroke="url(#wk-rain-grad)" stroke-width="2.6" stroke-linecap="round">' +
+                  '<line x1="21" y1="43" x2="18.5" y2="49.5" class="' + (anim ? 'wk-rain-1' : '') + '"/>' +
+                  '<line x1="30" y1="43" x2="27.5" y2="49.5" class="' + (anim ? 'wk-rain-2' : '') + '"/>' +
+                  '<line x1="39" y1="43" x2="36.5" y2="49.5" class="' + (anim ? 'wk-rain-3' : '') + '"/>' +
                 '</g>' +
               '</svg>'
             );
@@ -912,10 +1192,12 @@
 
           if (kind === 'snow') {
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M35 28H14a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 29.6 12.5 6.5 6.5 0 0 1 35 28Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-                '<g fill="#38bdf8">' +
-                  '<circle cx="17" cy="35" r="2"/><circle cx="24" cy="38" r="2"/><circle cx="31" cy="35" r="2"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(0,-3)">' + cloudFront + '</g>' +
+                '<g fill="#7dd3fc">' +
+                  '<circle cx="21" cy="45" r="2.1" class="' + (anim ? 'wk-snow-1' : '') + '"/>' +
+                  '<circle cx="30" cy="46.5" r="2.3" class="' + (anim ? 'wk-snow-2' : '') + '"/>' +
+                  '<circle cx="39" cy="45" r="2.1" class="' + (anim ? 'wk-snow-3' : '') + '"/>' +
                 '</g>' +
               '</svg>'
             );
@@ -923,28 +1205,33 @@
 
           if (kind === 'storm') {
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M35 28H14a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 29.6 12.5 6.5 6.5 0 0 1 35 28Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-                '<path d="M25.5 29l-4 7h4.5l-2.5 7 7-9h-4.5l2.5-5h-3Z" fill="#f59e0b" stroke="#d97706" stroke-width="1" stroke-linejoin="round"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(0,-4)">' + cloudFront + '</g>' +
+                '<polygon points="31.5,38 25.5,46.5 30.5,46.5 28,55 37.5,44 32,44" fill="#facc15" stroke="#eab308" stroke-width="0.6" stroke-linejoin="round" class="' + (anim ? 'wk-flash' : '') + '"/>' +
+                '<g stroke="url(#wk-rain-grad)" stroke-width="2.2" stroke-linecap="round">' +
+                  '<line x1="20" y1="42" x2="18" y2="48" class="' + (anim ? 'wk-rain-1' : '') + '"/>' +
+                  '<line x1="41" y1="42" x2="39" y2="48" class="' + (anim ? 'wk-rain-2' : '') + '"/>' +
+                '</g>' +
               '</svg>'
             );
           }
 
           if (kind === 'fog') {
             return (
-              '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-                '<path d="M35 25H14a6.5 6.5 0 0 1-.7-12.96A8 8 0 0 1 29 10.6 6 6 0 0 1 35 25Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
-                '<g stroke="currentColor" stroke-opacity="0.65" stroke-width="2.2" stroke-linecap="round">' +
-                  '<path d="M12 31h24M15 37h18"/>' +
+              '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+                '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(0,-5)">' + cloudFront + '</g>' +
+                '<g stroke="currentColor" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round">' +
+                  '<line x1="14" y1="43.5" x2="46" y2="43.5"/>' +
+                  '<line x1="19" y1="49" x2="41" y2="49"/>' +
                 '</g>' +
               '</svg>'
             );
           }
 
-          // Default: Bedeckt / Wolken
           return (
-            '<svg class="' + cls + '" viewBox="0 0 48 48" fill="none" aria-hidden="true">' +
-              '<path d="M35 33H14a7 7 0 0 1-.8-13.95A8.5 8.5 0 0 1 29.6 17.5 6.5 6.5 0 0 1 35 33Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>' +
+            '<svg class="' + cls + ' overflow-visible" viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+              '<g class="' + (anim ? 'wk-float-delayed' : '') + '" transform="translate(10,-4) scale(0.8)">' + cloudBack + '</g>' +
+              '<g class="' + (anim ? 'wk-float' : '') + '" transform="translate(-2,3)">' + cloudFront + '</g>' +
             '</svg>'
           );
         }
@@ -1001,7 +1288,6 @@
           var p = isFiniteNum(precipSpread) ? precipSpread : 0;
           var w = isFiniteNum(windSpread) ? windSpread : 0;
 
-          // Berechnete prozentuale Einigkeit (0..100%) aus Temperatur-, Regen- und Windstreuung
           var penalty = Math.min(60, t * 7.5 + p * 2.5 + w * 0.8);
           var agreementPct = activeCount <= 1 ? 45 : Math.max(25, Math.min(100, Math.round(100 - penalty)));
 
@@ -1261,7 +1547,6 @@
             roundedConsensusTemp
           );
 
-          // 24-Stunden-Zeitreihe
           var refModel = active[0];
           var refStartIdx = findCurrentHourIndex(refModel.data.hourly.time, refModel.data.current.time);
           var hourlySeries = [];
@@ -1316,7 +1601,6 @@
             });
           }
 
-          // 7-Tage-Vorhersage
           var refDays = refModel.data.daily.time || [];
           var dailySeries = [];
 
@@ -1412,7 +1696,7 @@
         }
 
         // =====================================================================
-        // 6. RENDERING: HERO, 5 MODELLE, 24H-KARTEN, DIAGRAMM, 7-TAGE, STATIONEN
+        // 6. RENDERING
         // =====================================================================
         function setLoadingState(loading) {
           state.isLoading = loading;
@@ -1454,13 +1738,13 @@
 
           if (failNames.length > 0 && okNames.length > 0) {
             el.globalAlert.className =
-              'p-3.5 rounded-lg border text-xs sm:text-sm bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200';
+              'p-3.5 rounded-xl border text-xs sm:text-sm bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200';
             el.globalAlert.textContent =
               'Hinweis: ' + failNames.join(', ') + ' meldete aktuell einen Fehler. Der Konsens wird sauber aus den übrigen ' + okNames.length + ' Modellen (' + okNames.join(', ') + ') berechnet.';
             el.globalAlert.classList.remove('hidden');
           } else if (state.modelResults.length > 0 && okNames.length === 0) {
             el.globalAlert.className =
-              'p-3.5 rounded-lg border text-xs sm:text-sm bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200';
+              'p-3.5 rounded-xl border text-xs sm:text-sm bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200';
             el.globalAlert.textContent =
               'Alle 5 Wettermodelle konnten nicht geladen werden. Bitte Internetverbindung prüfen und „Neu laden“ drücken.';
             el.globalAlert.classList.remove('hidden');
@@ -1477,7 +1761,8 @@
           var cur = c.current;
           var info = weatherInfo(cur.code, cur.isDay);
 
-          el.heroWeatherVisual.innerHTML = getWeatherSvg(info.kind, cur.isDay, 'w-16 h-16 sm:w-20 sm:h-20 text-slate-700 dark:text-slate-200');
+          applyAtmosphericBackdrop(info.theme);
+          el.heroWeatherVisual.innerHTML = getWeatherSvg(info.kind, cur.isDay, 'w-20 h-20 sm:w-24 sm:h-24', true);
           el.heroDaylightLabel.textContent = cur.isDay ? 'Tageslicht · Aktuelle Lage' : 'Nachtzeit · Aktuelle Lage';
           el.heroConditionLabel.textContent = info.label;
 
@@ -1505,13 +1790,12 @@
               '<span>' + cur.confidence.label + '</span>' +
             '</span>';
 
-          // 5-Quellen-Strip direkt unter der Haupttemperatur
           var dark = isDark();
           el.fiveModelsStrip.innerHTML = state.modelResults
             .map(function (r) {
               if (!r.ok) {
                 return (
-                  '<div class="rounded-xl border border-rose-200/80 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/25 p-3.5 space-y-1.5">' +
+                  '<div class="glass-subcard rounded-2xl border border-rose-200/80 dark:border-rose-900/60 p-3.5 space-y-1.5">' +
                     '<div class="flex items-center justify-between gap-2">' +
                       '<span class="text-xs font-semibold text-slate-900 dark:text-white">' + r.model.shortName + '</span>' +
                       '<span class="text-[11px] font-medium text-rose-700 dark:text-rose-400">Fehler</span>' +
@@ -1526,7 +1810,7 @@
               var mInfo = weatherInfo(m.code, m.isDay);
 
               return (
-                '<div class="rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-slate-950/55 p-3.5 space-y-2">' +
+                '<div class="glass-subcard rounded-2xl border border-slate-200/70 dark:border-white/10 p-3.5 space-y-2">' +
                   '<div class="flex items-center justify-between gap-2">' +
                     '<div class="flex items-center gap-2 min-w-0">' +
                       '<span class="w-2.5 h-2.5 rounded-xs shrink-0" style="background:' + col + '" aria-hidden="true"></span>' +
@@ -1542,7 +1826,7 @@
                       fmtNum(m.temp, 1) + ' °C (' + fmtSigned(delta, 1, '°') + ')' +
                     '</span>' +
                   '</div>' +
-                  '<div class="pt-1.5 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2 tabular-nums">' +
+                  '<div class="pt-1.5 border-t border-slate-200/60 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2 tabular-nums">' +
                     '<span class="truncate">' + mInfo.label + '</span>' +
                     '<span class="font-mono shrink-0">' + fmtNum(m.precip24h, 1) + ' mm · ' + fmtNum(m.wind, 0) + ' km/h</span>' +
                   '</div>' +
@@ -1551,7 +1835,6 @@
             })
             .join('');
 
-          // Hero AI-Wetter-Ticker aktualisieren
           updateHeroTicker();
         }
 
@@ -1592,15 +1875,15 @@
               var info = weatherInfo(h.code, h.isDay);
               var timeLabel = idx === 0 ? 'Jetzt' : h.label;
               return (
-                '<div class="min-w-[88px] rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-slate-950/55 px-3 py-3 flex flex-col items-center justify-between gap-2 text-center shrink-0">' +
+                '<div class="glass-subcard min-w-[92px] rounded-2xl border border-slate-200/70 dark:border-white/10 px-3 py-3 flex flex-col items-center justify-between gap-2 text-center shrink-0">' +
                   '<span class="font-mono text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">' + timeLabel + '</span>' +
-                  '<span class="text-slate-700 dark:text-slate-200" title="' + info.label + '">' +
-                    getWeatherSvg(info.kind, h.isDay, 'w-8 h-8') +
+                  '<span title="' + info.label + '">' +
+                    getWeatherSvg(info.kind, h.isDay, 'w-9 h-9', idx < 4) +
                   '</span>' +
                   '<span class="font-display text-base font-bold text-slate-900 dark:text-white tabular-nums">' +
                     fmtNum(h.temp.avg, 0) + ' °C' +
                   '</span>' +
-                  '<span class="font-mono text-[11px] text-sky-700 dark:text-sky-400 tabular-nums">' +
+                  '<span class="font-mono text-[11px] text-sky-700 dark:text-sky-300 tabular-nums">' +
                     (isFiniteNum(h.precipProb.avg) ? Math.round(h.precipProb.avg) + ' %' : fmtNum(h.precip.avg, 1) + ' mm') +
                   '</span>' +
                 '</div>'
@@ -1629,8 +1912,8 @@
               var info = weatherInfo(day.code, true);
               var isSelected = idx === state.selectedDayIndex;
               var rowBg = isSelected
-                ? 'bg-sky-50/90 dark:bg-sky-950/40'
-                : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40';
+                ? 'bg-sky-500/12 dark:bg-sky-400/12'
+                : 'hover:bg-white/50 dark:hover:bg-white/5';
 
               return (
                 '<tr data-day-index="' + idx + '" tabindex="0" class="daily-row cursor-pointer transition-colors ' + rowBg + '">' +
@@ -1639,8 +1922,8 @@
                     '<span class="block text-[11px] font-normal font-mono text-slate-500 dark:text-slate-400 tabular-nums">' + day.date.slice(5).split('-').reverse().join('.') + '</span>' +
                   '</td>' +
                   '<td class="py-3 px-4">' +
-                    '<div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">' +
-                      '<span class="shrink-0">' + getWeatherSvg(info.kind, true, 'w-5 h-5') + '</span>' +
+                    '<div class="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">' +
+                      '<span class="shrink-0">' + getWeatherSvg(info.kind, true, 'w-6 h-6', false) + '</span>' +
                       '<span class="text-xs sm:text-sm">' + info.label + '</span>' +
                     '</div>' +
                   '</td>' +
@@ -1700,7 +1983,7 @@
             .map(function (m) {
               if (!m.ok) {
                 return (
-                  '<div class="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 text-slate-400">' +
+                  '<div class="py-2 border-b border-slate-200/60 dark:border-white/10 last:border-0 text-slate-400">' +
                     '<span class="font-medium">' + m.model.shortName + '</span>: Fehler (' + escapeHtml(m.error) + ')' +
                   '</div>'
                 );
@@ -1708,7 +1991,7 @@
               var info = weatherInfo(m.code, true);
               var color = isDark() ? m.model.colorDark : m.model.colorLight;
               return (
-                '<div class="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 space-y-1">' +
+                '<div class="py-2 border-b border-slate-200/60 dark:border-white/10 last:border-0 space-y-1">' +
                   '<div class="flex items-center justify-between gap-2">' +
                     '<div class="flex items-center gap-2 font-medium text-slate-900 dark:text-white">' +
                       '<span class="w-2 h-2 rounded-xs shrink-0" style="background:' + color + '"></span>' +
@@ -1745,7 +2028,7 @@
             .map(function (s) {
               if (!s.ok) {
                 return (
-                  '<article class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-xl p-4 space-y-2">' +
+                  '<article class="glass-card border border-white/70 dark:border-white/10 rounded-2xl p-4 space-y-2">' +
                     '<h3 class="font-display font-semibold text-sm text-slate-900 dark:text-white">' + escapeHtml(s.station.name) + '</h3>' +
                     '<p class="text-xs text-rose-600 dark:text-rose-400">Aktuell nicht erreichbar (' + escapeHtml(s.error) + ')</p>' +
                   '</article>'
@@ -1753,7 +2036,7 @@
               }
               var info = weatherInfo(s.code, s.isDay);
               return (
-                '<article class="glass-card border border-slate-200/90 dark:border-slate-800/90 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-3">' +
+                '<article class="glass-card border border-white/70 dark:border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">' +
                   '<div class="flex items-start justify-between gap-3">' +
                     '<div class="min-w-0">' +
                       '<h3 class="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">' +
@@ -1763,8 +2046,8 @@
                         s.station.lat.toFixed(4) + '° N, ' + s.station.lon.toFixed(4) + '° O' +
                       '</p>' +
                     '</div>' +
-                    '<div class="shrink-0 text-slate-700 dark:text-slate-200" title="' + info.label + '">' +
-                      getWeatherSvg(info.kind, s.isDay, 'w-10 h-10') +
+                    '<div class="shrink-0" title="' + info.label + '">' +
+                      getWeatherSvg(info.kind, s.isDay, 'w-12 h-12', true) +
                     '</div>' +
                   '</div>' +
                   '<div class="flex items-baseline justify-between gap-2 pt-1">' +
@@ -1773,7 +2056,7 @@
                     '</span>' +
                     '<span class="text-xs font-medium text-slate-600 dark:text-slate-300">' + info.label + '</span>' +
                   '</div>' +
-                  '<div class="pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70 grid grid-cols-3 gap-2 text-xs text-slate-600 dark:text-slate-300 tabular-nums">' +
+                  '<div class="pt-2.5 border-t border-slate-200/60 dark:border-white/10 grid grid-cols-3 gap-2 text-xs text-slate-600 dark:text-slate-300 tabular-nums">' +
                     '<div>' +
                       '<span class="block text-[11px] text-slate-400">Wind</span>' +
                       '<span class="font-mono font-medium">' + fmtNum(s.wind, 0) + ' km/h</span>' +
@@ -1999,9 +2282,9 @@
             .join('');
 
           el.chartTooltip.innerHTML =
-            '<div class="font-mono font-semibold text-slate-900 dark:text-white pb-1.5 mb-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">' +
+            '<div class="font-mono font-semibold text-slate-900 dark:text-white pb-1.5 mb-1.5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between gap-3">' +
               '<span>' + h.label + ' Uhr</span>' +
-              '<span class="text-sky-700 dark:text-sky-400">Konsens: ' + fmtNum(h[metric].avg, decimals) + ' ' + unit + '</span>' +
+              '<span class="text-sky-700 dark:text-sky-300">Konsens: ' + fmtNum(h[metric].avg, decimals) + ' ' + unit + '</span>' +
             '</div>' +
             '<div class="space-y-1">' + lines + '</div>';
           el.chartTooltip.classList.remove('hidden');
@@ -2271,7 +2554,7 @@
         }
 
         // =====================================================================
-        // 9. ORTSSUCHE (OPEN-METEO GEOCODING API)
+        // 9. ORTSSUCHE (OPEN-METEO GEOCODING) & GPS-STANDORT
         // =====================================================================
         var searchTimeout = null;
 
@@ -2342,6 +2625,60 @@
                 '<li class="px-4 py-3 text-xs text-rose-600 dark:text-rose-400">Ortssuche fehlgeschlagen.</li>';
               el.searchResults.classList.remove('hidden');
             });
+        }
+
+        function detectGpsLocation() {
+          if (!('geolocation' in navigator)) {
+            el.globalAlert.className =
+              'p-3.5 rounded-xl border text-xs sm:text-sm bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200';
+            el.globalAlert.textContent = 'Standorterkennung wird von diesem Browser nicht unterstützt.';
+            el.globalAlert.classList.remove('hidden');
+            return;
+          }
+          el.gpsBtn.disabled = true;
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var lat = pos.coords.latitude;
+              var lon = pos.coords.longitude;
+              fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=de')
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (geo) {
+                  var cityName = (geo && (geo.city || geo.locality || geo.principalSubdivision)) || 'Mein Standort';
+                  var isGraz = cityName.toLowerCase() === 'graz' && Math.abs(lat - 47.07) < 0.25 && Math.abs(lon - 15.44) < 0.25;
+                  state.location = {
+                    name: cityName,
+                    region: (geo && geo.principalSubdivision) || '',
+                    country: (geo && geo.countryName) || '',
+                    latitude: lat,
+                    longitude: lon,
+                    isDefaultGraz: isGraz,
+                  };
+                  loadAllWeatherData();
+                })
+                .catch(function () {
+                  state.location = {
+                    name: 'Mein Standort',
+                    region: '',
+                    country: '',
+                    latitude: lat,
+                    longitude: lon,
+                    isDefaultGraz: false,
+                  };
+                  loadAllWeatherData();
+                })
+                .finally(function () {
+                  el.gpsBtn.disabled = false;
+                });
+            },
+            function () {
+              el.gpsBtn.disabled = false;
+              el.globalAlert.className =
+                'p-3.5 rounded-xl border text-xs sm:text-sm bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200';
+              el.globalAlert.textContent = 'Standortzugriff blockiert oder abgelehnt — nutze einfach die Ortssuche oder den Graz-Button.';
+              el.globalAlert.classList.remove('hidden');
+            },
+            { enableHighAccuracy: false, timeout: 7000, maximumAge: 300000 }
+          );
         }
 
         // =====================================================================
@@ -2423,6 +2760,7 @@
         });
 
         el.refreshBtn.addEventListener('click', loadAllWeatherData);
+        el.gpsBtn.addEventListener('click', detectGpsLocation);
 
         el.resetGrazBtn.addEventListener('click', function () {
           state.location = Object.assign({}, DEFAULT_LOCATION);
@@ -2463,8 +2801,8 @@
               var active = t === tab;
               t.setAttribute('aria-selected', active ? 'true' : 'false');
               t.className = active
-                ? 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                ? 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                : 'chart-tab px-3 py-1.5 min-h-[36px] text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
             });
             state.hoverHourIndex = null;
             el.chartTooltip.classList.add('hidden');
